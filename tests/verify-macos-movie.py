@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Synchronized Mac playback of real mixed files, at volume zero.
+
+Every picture carries its own index, so the tests know which one is shown. The
+expected times come from FFprobe. Functional cases run together; the timing
+case runs by itself afterwards.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
+import hashlib
+import json
+from pathlib import Path
+import platform
+import subprocess
+import sys
+import time
+from lamp_test import ROOT, compile_c, mac_library
+
+W, H, RATE = 256, 64, 30
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def call(*args, timeout=60):
+    return subprocess.run([str(a) for a in args], capture_output=True, timeout=timeout)
+
+
+def pictures(path, count):
+    data = bytearray()
+    for index in range(count):
+        luma = bytearray(b'\x30'*(W*H))
+        for bit in range(16):
+            if index >> bit & 1:
+                for row in range(16):
+                    luma[row*W+bit*16:row*W+bit*16+16] = b'\xe0'*16
+        data += luma+b'\x80'*(W*H//2)
+    path.write_bytes(data)
+
+
+def build(work, name, count, video, audio, seconds, suffix='.mp4'):
+    """Encode a case; returns its path and writes the expected times."""
+    raw = work/f'{count}.yuv'
+    target = work/(name+suffix)
+    inputs = ['-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', f'{W}x{H}', '-r', str(RATE), '-i', raw]
+    if audio:
+        rate = 44100 if '44100' in name else 48000
+        inputs += ['-f', 'lavfi', '-i', f'sine=f=440:r={rate}:d={seconds}']
+    p = call('ffmpeg', '-v', 'error', '-y', *inputs, '-c:v', 'libx264', '-qp', '18', '-bf', '3', *video,
+             *(audio or []), target)
+    assert p.returncode == 0, (name, p.stderr[-500:])
+    times = target.with_suffix('.pts')
+    if suffix == '.h264':
+        values = [i*10**9//RATE for i in range(count)]
+    else:
+        probe = json.loads(call('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                                'stream=time_base:frame=pts', '-show_frames', '-of', 'json', target).stdout)
+        scale = Fraction(probe['streams'][0]['time_base'])
+        values = [int(f['pts'])*scale*10**9//1 for f in probe['frames']]
+    assert len(values) == count, (name, len(values))
+    times.write_text('\n'.join(str(int(v)) for v in values)+'\n')
+    return target, times
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--binary-directory', type=Path, default=ROOT/'build/macos')
+    args = p.parse_args()
+    if sys.platform != 'darwin':
+        p.error('native macOS required')
+    out = args.binary_directory.resolve()
+    library = mac_library(out)
+    work = out/'movie'
+    work.mkdir(exist_ok=True)
+    for count in (90, 120, 150):
+        pictures(work/f'{count}.yuv', count)
+    aac, vfr = ['-c:a', 'aac'], ['-vf', "setpts='(N+15*floor(N/20))/(30*TB)'", '-fps_mode', 'vfr']
+    cases = [
+        ('aac-48000', 120, ['-g', '30'], aac, 4, '.mp4'),
+        ('aac-44100', 120, ['-g', '30'], aac, 4, '.mp4'),
+        ('alac-44100', 90, ['-g', '12'], ['-c:a', 'alac'], 3, '.mov'),
+        ('mp3-48000', 90, ['-g', '300'], ['-c:a', 'libmp3lame'], 3, '.mp4'),
+        ('opus-48000', 90, ['-g', '30'], ['-c:a', 'libopus', '-strict', '-2'], 3, '.mp4'),
+        ('vfr-aac', 90, ['-g', '30', *vfr], aac, 5, '.mp4'),
+        ('short-audio', 120, ['-g', '30'], aac, 1.5, '.mp4'),
+        ('long-audio', 90, ['-g', '30'], aac, 4.5, '.mp4'),
+        ('fragmented', 90, ['-g', '30', '-movflags', '+frag_keyframe+empty_moov'], aac, 3, '.mp4'),
+        ('open-gop', 120, ['-g', '30', '-x264-params', 'open-gop=1'], aac, 4, '.mp4'),
+        ('video-only', 90, ['-g', '30'], None, 0, '.mp4'),
+        ('annex-b', 90, ['-g', '30'], None, 0, '.h264'),
+    ]
+    with ThreadPoolExecutor(6) as pool:
+        built = list(pool.map(lambda c: build(work, *c), cases))
+    driver, window = work/'mac-movie-playback', work/'mac-movie-window'
+    compile_c(driver, [ROOT/'tests/mac-movie-playback.c'], objects=[library],
+              libraries=['-framework', 'CoreVideo', '-framework', 'CoreFoundation'])
+    p = call('xcrun', 'clang', '-arch', 'arm64', '-O1', '-w', '-fno-objc-arc', ROOT/'tests/mac-movie-window.m', library,
+             *[x for f in ('AppKit', 'AVFoundation', 'CoreVideo', 'QuartzCore', 'CoreMedia') for x in ('-framework', f)],
+             '-o', window)
+    assert p.returncode == 0, p.stderr[-1000:]
+
+    def play(index, seconds=2.5):
+        (name, count, _, audio, _, _), (path, times) = cases[index], built[index]
+        r = call(driver, path, times, 1 if audio else 0, seconds)
+        assert r.returncode == 0, (name, r.stderr.decode()[-500:])
+        return dict(name=name, pictures=count, input_sha256=sha(path), **json.loads(r.stdout))
+
+    def show(key):
+        r = call(window, built[0][0], key)
+        assert r.returncode == 0, (key, r.stderr.decode()[-500:])
+        return dict(close_key=key, **json.loads(r.stdout))
+    with ThreadPoolExecutor(4) as pool:
+        playing = [pool.submit(play, i) for i in range(len(cases))]
+        windows = [x.result() for x in [pool.submit(show, k) for k in (53, 12)]]
+        records = [x.result() for x in playing]
+    for r in records:
+        print(f'{r["name"]}: {r["presented"]} shown, {r["dropped"]} dropped, {r["exact_seeks"]} exact seeks', flush=True)
+    print(f'{len(windows)} window sessions', flush=True)
+    cli = out/'lamp-cli'
+    assert call(cli, '--video-play', work/'missing.mp4').returncode == 1
+    assert call(cli, '--video-play').returncode == 2
+    # The public command, with a silent file: it opens and keeps playing.
+    silent = built[[c[0] for c in cases].index('video-only')][0]
+    process = subprocess.Popen([cli, '--video-play', silent], stdout=subprocess.DEVNULL)
+    try:
+        time.sleep(1.2)
+        assert process.poll() is None, 'the playback command ended by itself'
+    finally:
+        process.kill()
+        process.wait()
+    # Alone: lateness is measured against the audio position at 2 ms polling.
+    timing = play(0, 3.8)
+    assert timing['dropped'] == 0 and timing['worst_late_ms'] < 12 and timing['audio_vs_host_drift_ms'] < 12, timing
+    print('timing alone:', json.dumps(timing), flush=True)
+    sources = ['src/mac/movie.s', 'src/mac/movie_window.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s',
+               'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/verify-macos-movie.py']
+    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, windows=windows,
+                  sources={s: sha(ROOT/s) for s in sources}, cli_sha256=sha(cli),
+                  scope='Real Core Audio sessions at volume zero with indexed pictures. Lateness is relative to the engine\'s '
+                        'AudioQueue position; physical speaker/display latency is not measured.')
+    path = out/'macos-movie-verification.json'
+    path.write_text(json.dumps(report, indent=2)+'\n')
+    print('Passed', path)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,979 @@
+// Native H.264 decoding for macOS: the shared assembly reads MP4/MOV or Annex B
+// and parses every picture; VideoToolbox decodes it. One owner thread. Output
+// is in display order, following the shared parser's epoch and picture order.
+// See docs/macos-video.md.
+.include "mac.inc"
+.include "layouts.inc"
+
+.equ VQ_CAPACITY, 32
+.equ VQ_ITEM, 64
+.equ VQ_EPOCH, 0
+.equ VQ_POC, 8
+.equ VQ_FLAGS, 12
+.equ VQ_BUFFER, 16
+.equ VQ_SHOW, 24
+.equ VQ_DURATION, 32
+.equ PACKET_PTS, 24
+.equ PACKET_DURATION, 32
+.equ PACKET_EPOCH, 40
+.equ PACKET_FLAGS, 48
+.equ PACKET_SHOW, 56
+.equ PACKET_SHOW_DURATION, 64
+
+.macro GET reg, name
+    ADR x16, \name
+    ldr \reg, [x16]
+.endm
+.macro PUT reg, name
+    ADR x16, \name
+    str \reg, [x16]
+.endm
+
+// path, preflight every picture first (1/0) -> 0 opened, 1 input error,
+// 2 decoder error. Any failure is closed. The mapping stays until close.
+FN _lamp_video_open
+    ENTER
+    mov x19, x0
+    mov w20, w1
+    bl _lamp_video_close
+    mov x0, x19
+    mov w1, #0
+    movk w1, #0x100, lsl #16 // O_RDONLY | O_CLOEXEC
+    bl _open
+    tbnz w0, #31, open_input
+    mov w21, w0
+    mov x1, #0
+    mov w2, #2
+    bl _lseek
+    mov x22, x0
+    mov x23, #-1
+    cmp x22, #0
+    b.le 1f
+    mov x0, #0
+    mov x1, x22
+    mov w2, #1
+    mov w3, #2
+    mov w4, w21
+    mov x5, #0
+    bl _mmap
+    mov x23, x0
+1:  mov w0, w21
+    bl _close
+    cmn x23, #1
+    b.eq open_input
+    PUT x23, view
+    PUT x22, view_bytes
+    bl open_parser
+    cbz w0, open_input
+    cbz w20, 4f
+    // Headers and framing of the whole file, before any output is created.
+2:  bl next_parsed
+    cmp w0, #2
+    b.eq 2b
+    cmp w0, #1
+    b.eq 2b
+    cbnz w0, open_input
+    ADR x9, parser
+    ldr x9, [x9, #HP_FRAMES]
+    cbz x9, open_input
+    PUT x9, _lamp_video_inputs
+    b 5f
+    // Playback reads parameter sets only: avcC, or the first Annex B picture.
+4:  GET w9, _lamp_video_is_mp4
+    cbnz w9, 5f
+    bl next_parsed
+    cmp w0, #1
+    b.ne open_input
+5:  bl measure_end
+    cbz w0, open_input
+    bl make_session
+    cbz w0, open_decoder
+    bl _lamp_video_rewind
+    cbz w0, open_input
+    mov w0, #0
+    b 9f
+open_input:
+    mov w20, #1
+    b 8f
+open_decoder:
+    mov w20, #2
+8:  bl _lamp_video_close
+    mov w0, w20
+9:  LEAVE
+    ret
+
+// Restart decoding at the first picture, discarding queued output.
+// -> 1 ready, 0 failure.
+FN _lamp_video_rewind
+    ENTER
+    bl flush_queue
+    ADR x0, parser
+    bl _h264_close
+    bl open_parser
+    PUT wzr, at_end
+    PUT wzr, pending
+    PUT wzr, failure
+    PUT wzr, have_order
+    PUT wzr, have_time
+    LEAVE
+    ret
+
+// Continue decoding so that the picture shown at a time (ns) can be produced:
+// restart at the last container sync sample composed at or before it, when that
+// sample really is an IDR picture; otherwise at the first picture. Pictures
+// before the target still come out and are for the caller to drop. -> 1/0
+FN _lamp_video_seek
+    ENTER
+    mov x19, x0
+    bl _lamp_video_rewind
+    cbz w0, 9f
+    GET w9, _lamp_video_is_mp4
+    cbz w9, 8f
+    cmp x19, #0
+    b.le 8f
+    ADR x20, mp4
+    ADR x21, packet
+    mov w22, #0 // best index
+    mov w23, #0 // packets seen
+1:  mov x0, x20
+    mov x1, x21
+    bl _video_mp4_next
+    cbz w0, 4f
+    tbnz w0, #31, 7f
+    ldr w9, [x21, #PACKET_FLAGS]
+    tst w9, #VM_EMPTY
+    b.ne 3f
+    tbz w9, #0, 3f
+    ldr x9, [x21, #PACKET_PTS]
+    cmp x9, x19
+    b.gt 3f
+    // Composition order of a real IDR never precedes earlier IDR output.
+    ldp x0, x1, [x21]
+    bl first_slice_type
+    cmp w0, #5
+    csel w22, w23, w22, eq
+3:  add w23, w23, #1
+    b 1b
+4:  cbz w22, 7f
+    bl _lamp_video_rewind
+    cbz w0, 9f
+5:  mov x0, x20
+    mov x1, x21
+    bl _video_mp4_next
+    cmp w0, #1
+    b.ne 7f
+    subs w22, w22, #1
+    b.ne 5b
+    b 8f
+7:  bl _lamp_video_rewind
+    b 9f
+8:  mov w0, #1
+9:  LEAVE
+    ret
+
+// length-prefixed access unit, bytes -> NAL type of its first slice, or 0
+first_slice_type:
+    // avcC's lengthSizeMinusOne follows its version and three profile bytes.
+    ADR x11, mp4
+    ldr x11, [x11, #VM_CONFIG]
+    ldrb w11, [x11, #4]
+    and w11, w11, #3
+    add w11, w11, #1
+1:  cmp x1, x11
+    b.ls 3f
+    mov w12, w11
+    mov x9, #0
+2:  ldrb w13, [x0], #1
+    orr x9, x13, x9, lsl #8
+    subs w12, w12, #1
+    b.ne 2b
+    sub x1, x1, x11
+    cmp x9, x1
+    b.hi 3f
+    cbz x9, 3f
+    ldrb w13, [x0]
+    and w13, w13, #31
+    cmp w13, #1
+    b.lo 4f
+    cmp w13, #5
+    b.ls 5f
+4:  add x0, x0, x9
+    sub x1, x1, x9
+    b 1b
+5:  mov w0, w13
+    ret
+3:  mov w0, #0
+    ret
+
+// *{time scale u32, units per tick u32}, zero when the SPS has no timing
+FN _lamp_video_timing
+    ADR x9, geometry
+    ldp w10, w11, [x9, #24]
+    stp w10, w11, [x0]
+    ret
+
+FN _lamp_video_close
+    ENTER
+    bl flush_queue
+    ADR x19, session
+    ldr x0, [x19]
+    cbz x0, 1f
+    bl _VTDecompressionSessionInvalidate
+    ldr x0, [x19]
+    bl _CFRelease
+    str xzr, [x19]
+1:  ADR x19, format
+    ldr x0, [x19]
+    cbz x0, 2f
+    bl _CFRelease
+    str xzr, [x19]
+2:  ADR x0, parser
+    bl _h264_close
+    ADR x0, mp4
+    bl _video_mp4_close
+    ADR x19, compressed
+    ldr x0, [x19]
+    bl _free
+    stp xzr, xzr, [x19]
+    ADR x19, view
+    ldp x0, x1, [x19]
+    cbz x0, 3f
+    bl _munmap
+    stp xzr, xzr, [x19]
+3:  PUT wzr, _lamp_video_is_mp4
+    PUT xzr, _lamp_video_inputs
+    PUT xzr, _lamp_video_outputs
+    PUT xzr, _lamp_video_end
+    PUT wzr, at_end
+    PUT wzr, pending
+    PUT wzr, failure
+    PUT wzr, have_order
+    PUT wzr, have_time
+    PUT xzr, external_epoch
+    LEAVE
+    ret
+
+// Release every queued picture and the current one.
+flush_queue:
+    ENTER
+    ADR x19, queue_count
+    ldr w20, [x19]
+    ADR x21, queue
+1:  cbz w20, 2f
+    sub w20, w20, #1
+    add x9, x21, x20, lsl #6
+    ldr x0, [x9, #VQ_BUFFER]
+    bl _CVPixelBufferRelease
+    b 1b
+2:  str wzr, [x19]
+    ADR x19, _lamp_video_picture
+    ldr x0, [x19]
+    bl _CVPixelBufferRelease
+    str xzr, [x19]
+    ADR x19, decoded
+    ldr x0, [x19]
+    bl _CVPixelBufferRelease
+    str xzr, [x19]
+    LEAVE
+    ret
+
+// Recognize common MP4/MOV opening boxes; anything else is Annex B, as on
+// Windows. An already indexed file restarts with a greater epoch. -> 1/0
+open_parser:
+    ENTER 32
+    ADR x19, mp4
+    ldr w9, [x19, #VM_READY]
+    cmp w9, #1
+    b.eq reset_mp4
+    ADR x9, view
+    ldp x20, x21, [x9]
+    cmp x21, #8
+    b.lo open_annex
+    ldr w9, [x20]
+    mov w10, #0x01000000 // a four-byte Annex B prefix
+    cmp w9, w10
+    b.eq open_annex
+    and w9, w9, #0xffffff
+    mov w10, #0x10000 // three bytes, then any NAL header
+    cmp w9, w10
+    b.eq open_annex
+    ldr w9, [x20, #4]
+    ADR x10, container_boxes
+1:  ldr w11, [x10], #4
+    cbz w11, open_annex
+    cmp w9, w11
+    b.ne 1b
+    PUT w10, _lamp_video_is_mp4 // any nonzero value
+    str xzr, [sp] // first supported enabled video track
+    ADR x9, _lamp_video_cancel
+    str x9, [sp, #8]
+    mov x9, #1
+    str x9, [sp, #16]
+    mov x0, x19
+    mov x1, x20
+    mov x2, x21
+    mov x3, sp
+    bl _video_mp4_open
+    cbz w0, 3f
+reset_mp4:
+    mov x0, x19
+    ADR x1, parser
+    bl _video_mp4_h264_reset
+    b 3f
+open_annex:
+    ADR x0, parser
+    ADR x9, view
+    ldp x1, x2, [x9]
+    ADR x3, _lamp_video_cancel
+    bl _h264_open
+3:  LEAVE
+    ret
+
+// -> 1 one parsed picture, 0 end, -1 failure, 2 cooperative yield.
+next_parsed:
+    ENTER
+    GET w9, _lamp_video_is_mp4
+    cbz w9, 1f
+    ADR x0, mp4
+    ADR x1, parser
+    ADR x2, packet
+    bl _video_mp4_h264_next
+    b 2f
+1:  ADR x0, parser
+    bl _h264_next
+2:  LEAVE
+    ret
+
+// The display end in nanoseconds, from the container index alone (Annex B
+// has no timestamps: 0). Reads no compressed payload. -> 1/0
+measure_end:
+    ENTER
+    GET w9, _lamp_video_is_mp4
+    mov w0, #1
+    cbz w9, 5f
+    ADR x19, mp4
+    ldr w9, [x19, #VM_EDIT_FOUND]
+    cmp w9, #2
+    b.ne 1f
+    ldr x20, [x19, #VM_GAP_NS] // an edit list with only an empty edit
+    b 4f
+1:  mov x0, x19
+    ldr x1, [x19, #VM_EPOCH]
+    adds x1, x1, #1
+    b.cs 6f
+    bl _video_mp4_rewind
+    cbz w0, 5f
+    mov x20, #0
+    ADR x21, packet
+2:  mov x0, x19
+    mov x1, x21
+    bl _video_mp4_next
+    cbz w0, 4f
+    tbnz w0, #31, 6f
+    ldr x10, [x21, #PACKET_SHOW_DURATION]
+    cbz x10, 2b
+    ldr x9, [x21, #PACKET_SHOW]
+    adds x9, x9, x10
+    b.vs 6f
+    cmp x9, x20
+    csel x20, x9, x20, gt
+    b 2b
+4:  PUT x20, _lamp_video_end
+    mov w0, #1
+    b 5f
+6:  mov w0, #0
+5:  LEAVE
+    ret
+
+// Format description from the parser's SPS/PPS, then a session whose output
+// keeps the stream's own range, so decoded samples are not converted. Also
+// keeps the one fixed SPS's geometry: reopening an Annex B parser clears it
+// until the next picture. -> 1/0
+make_session:
+    ENTER 64
+    ADR x19, parser
+    ADR x9, geometry
+    ldp w10, w11, [x19, #HP_VISIBLE_W]
+    stp w10, w11, [x9]
+    ldp w10, w11, [x19, #HP_WIDTH]
+    stp w10, w11, [x9, #8]
+    ldp w10, w11, [x19, #HP_LEFT] // left, top
+    stp w10, w11, [x9, #16]
+    ldr w10, [x19, #HP_TIME_SCALE]
+    ldr w11, [x19, #HP_TIME_TICK]
+    stp w10, w11, [x9, #24]
+    mov x9, #HP_SPS_RAW
+    add x9, x19, x9
+    mov x10, #HP_PPS_RAW
+    add x10, x19, x10
+    stp x9, x10, [sp]
+    ldr w9, [x19, #HP_SPS_BYTES]
+    ldr w10, [x19, #HP_PPS_BYTES]
+    cbz w9, 8f
+    cbz w10, 8f
+    stp x9, x10, [sp, #16]
+    mov x0, #0
+    mov x1, #2
+    mov x2, sp
+    add x3, sp, #16
+    mov w4, #4
+    ADR x5, format
+    bl _CMVideoFormatDescriptionCreateFromH264ParameterSets
+    cbnz w0, 8f
+    mov w9, #0x3076 // '420v'
+    ldr w10, [x19, #HP_FULL_RANGE]
+    mov w11, #0x3066 // '420f'
+    cmp w10, #0
+    csel w9, w9, w11, eq
+    movk w9, #0x3432, lsl #16
+    str w9, [sp, #32]
+    mov x0, #0
+    mov x1, #3 // kCFNumberSInt32Type
+    add x2, sp, #32
+    bl _CFNumberCreate
+    mov x20, x0
+    mov x0, #0
+    mov x1, #0
+    mov x2, #0
+    mov x3, #0
+    GOT x4, _kCFTypeDictionaryKeyCallBacks
+    GOT x5, _kCFTypeDictionaryValueCallBacks
+    bl _CFDictionaryCreate
+    mov x21, x0
+    GOT x9, _kCVPixelBufferPixelFormatTypeKey
+    ldr x9, [x9]
+    GOT x10, _kCVPixelBufferIOSurfacePropertiesKey
+    ldr x10, [x10]
+    stp x9, x10, [sp]
+    stp x20, x21, [sp, #16]
+    mov x22, #0
+    cbz x20, 1f
+    cbz x21, 1f
+    mov x0, #0
+    mov x1, sp
+    add x2, sp, #16
+    mov x3, #2
+    GOT x4, _kCFTypeDictionaryKeyCallBacks
+    GOT x5, _kCFTypeDictionaryValueCallBacks
+    bl _CFDictionaryCreate
+    mov x22, x0
+1:  mov w23, #1
+    cbz x22, 2f
+    ADR x9, decoded_callback
+    stp x9, xzr, [sp, #32]
+    mov x0, #0
+    GET x1, format
+    mov x2, #0
+    mov x3, x22
+    add x4, sp, #32
+    ADR x5, session
+    bl _VTDecompressionSessionCreate
+    mov w23, w0
+    mov x0, x22
+    bl _CFRelease
+2:  cbz x21, 3f
+    mov x0, x21
+    bl _CFRelease
+3:  cbz x20, 4f
+    mov x0, x20
+    bl _CFRelease
+4:  cmp w23, #0
+    cset w0, eq
+    b 9f
+8:  mov w0, #0
+9:  LEAVE
+    ret
+
+// VideoToolbox output callback; submission below is synchronous, so this
+// completes before the submit call returns.
+decoded_callback:
+    ENTER
+    cbnz w2, 1f
+    cbz x4, 1f
+    mov x0, x4
+    bl _CVPixelBufferRetain
+    mov x19, x0
+    ADR x20, decoded
+    ldr x0, [x20]
+    str x19, [x20]
+    bl _CVPixelBufferRelease
+1:  LEAVE
+    ret
+
+// Submit the parsed picture: its slices, with four-byte lengths instead of
+// start codes. The parser's padding after the last slice is not part of a NAL
+// unit, whose final byte is never zero. -> 1/0
+submit:
+    ENTER 80
+    ADR x19, parser
+    ldr w20, [x19, #HP_SLICES]
+    ldr w9, [x19, #HP_FRAME_BYTES]
+    add x21, x9, x20 // each start code grows by one byte
+    ADR x22, compressed
+    ldp x0, x10, [x22]
+    cmp x21, x10
+    b.ls 1f
+    add x23, x21, #0x10000
+    mov x1, x23
+    bl _realloc
+    cbz x0, 8f
+    stp x0, x23, [x22]
+1:  mov x23, x0 // destination
+    mov x24, x0
+    ldr x25, [x19, #HP_BITS_BUFFER]
+    mov x26, #HP_SHORTS
+    add x26, x19, x26
+2:  ldr w9, [x26]
+    ldr w10, [x26, #4]
+    add x26, x26, #10
+    add x1, x25, x9
+    add x1, x1, #3
+    subs x10, x10, #3
+    b.ls 8f
+3:  add x11, x1, x10
+    ldurb w11, [x11, #-1]
+    cbnz w11, 4f
+    subs x10, x10, #1
+    b.ne 3b
+    b 8f
+4:  rev w11, w10
+    str w11, [x24], #4
+    mov x0, x24
+    mov x2, x10
+    add x24, x24, x10
+    bl _memcpy
+    subs w20, w20, #1
+    b.ne 2b
+    sub x21, x24, x23
+    stp xzr, xzr, [sp, #16]
+    add x9, sp, #16
+    str x9, [sp]
+    mov x0, #0
+    mov x1, x23
+    mov x2, x21
+    GOT x3, _kCFAllocatorNull
+    ldr x3, [x3]
+    mov x4, #0
+    mov x5, #0
+    mov x6, x21
+    mov w7, #0
+    bl _CMBlockBufferCreateWithMemoryBlock
+    mov w20, #0
+    cbnz w0, 7f
+    str x21, [sp, #32]
+    add x9, sp, #24
+    str x9, [sp]
+    mov x0, #0
+    ldr x1, [sp, #16]
+    GET x2, format
+    mov x3, #1
+    mov x4, #0
+    mov x5, #0
+    mov x6, #1
+    add x7, sp, #32
+    bl _CMSampleBufferCreateReady
+    cbnz w0, 7f
+    PUT xzr, decoded
+    GET x0, session
+    ldr x1, [sp, #24]
+    mov w2, #0 // synchronous
+    mov x3, #0
+    add x4, sp, #40
+    bl _VTDecompressionSessionDecodeFrame
+    cbnz w0, 7f
+    GET x9, decoded
+    cmp x9, #0
+    cset w20, ne
+7:  ldr x0, [sp, #24]
+    cbz x0, 5f
+    bl _CFRelease
+5:  ldr x0, [sp, #16]
+    cbz x0, 6f
+    bl _CFRelease
+6:  mov w0, w20
+    b 9f
+8:  mov w0, #0
+9:  LEAVE
+    ret
+
+// Decode until the next visible picture in display order. The previous one is
+// released. -> 1 (_lamp_video_picture and its times), 0 end, -1 input failure,
+// -2 decoder failure. Failures stick until rewind or close.
+FN _lamp_video_next
+    ENTER
+    GET w0, failure
+    cbnz w0, next_return
+    ADR x19, parser
+    ADR x20, queue
+    ADR x21, queue_count
+next_loop:
+    GET w9, _lamp_video_cancel
+    cbnz w9, next_input_bad
+    ldr w22, [x21]
+    ldr w9, [x19, #HP_MAX_REORDER]
+    cmp w22, w9
+    b.hi next_pop
+    GET w9, at_end
+    cbnz w9, next_drain
+    GET w9, pending
+    cbnz w9, next_parsed_ready
+    bl next_parsed
+    cmp w0, #2
+    b.eq next_loop
+    tbnz w0, #31, next_input_bad
+    cbnz w0, 1f
+    mov w9, #1
+    PUT w9, at_end
+    b next_drain
+1:  bl check_packet
+    cbz w0, next_input_bad
+    mov w9, #1
+    PUT w9, pending
+next_parsed_ready:
+    // A new coding epoch waits until the old one has been shown, unless its
+    // IDR picture says the old output is not wanted.
+    cbz w22, next_decode
+    ldr x9, [x19, #HP_EPOCH]
+    ldr x10, [x20, #VQ_EPOCH]
+    cmp x9, x10
+    b.eq next_decode
+    ldr w9, [x19, #HP_FRAME_NAL]
+    cmp w9, #5
+    b.ne next_pop
+    ldr w9, [x19, #HP_FRAME_NOOUTPUT]
+    cbz w9, next_pop
+2:  sub w22, w22, #1
+    add x9, x20, x22, lsl #6
+    ldr x0, [x9, #VQ_BUFFER]
+    bl _CVPixelBufferRelease
+    str w22, [x21]
+    cbnz w22, 2b
+next_decode:
+    bl submit
+    cbz w0, next_decoder_bad
+    PUT wzr, pending
+    ldr x23, [x19, #HP_EPOCH]
+    ldrsw x24, [x19, #HP_OUTPUT_POC]
+    // Output order may never step back within an epoch.
+    GET w9, have_order
+    cbz w9, 3f
+    GET x9, last_epoch
+    cmp x23, x9
+    b.lo next_input_bad
+    b.hi 3f
+    ADR x9, last_poc
+    ldrsw x9, [x9]
+    cmp x24, x9
+    b.le next_input_bad
+3:  mov w9, #0
+4:  cmp w9, w22
+    b.hs 5f
+    add x10, x20, x9, lsl #6
+    ldrsw x11, [x10, #VQ_POC]
+    cmp x11, x24
+    b.eq next_input_bad
+    add w9, w9, #1
+    b 4b
+5:  cmp w22, #VQ_CAPACITY
+    b.hs next_input_bad
+    add x10, x20, x22, lsl #6
+    str x23, [x10, #VQ_EPOCH]
+    str w24, [x10, #VQ_POC]
+    ADR x11, packet
+    GET w12, _lamp_video_is_mp4
+    cbz w12, 6f
+    ldr w12, [x11, #PACKET_FLAGS]
+6:  str w12, [x10, #VQ_FLAGS]
+    ldp x12, x13, [x11, #PACKET_SHOW]
+    stp x12, x13, [x10, #VQ_SHOW]
+    ADR x11, decoded
+    ldr x12, [x11]
+    str xzr, [x11]
+    str x12, [x10, #VQ_BUFFER]
+    add w22, w22, #1
+    str w22, [x21]
+    b next_loop
+next_drain:
+    cbnz w22, next_pop
+    ADR x19, _lamp_video_picture
+    ldr x0, [x19]
+    bl _CVPixelBufferRelease
+    str xzr, [x19]
+    mov w0, #0
+    b next_return
+next_pop: // one epoch is queued; take its lowest picture order count
+    mov x23, x20
+    ldrsw x9, [x20, #VQ_POC]
+    mov w10, #1
+7:  cmp w10, w22
+    b.hs 8f
+    add x11, x20, x10, lsl #6
+    ldrsw x12, [x11, #VQ_POC]
+    cmp x12, x9
+    csel x23, x11, x23, lt
+    csel x9, x12, x9, lt
+    add w10, w10, #1
+    b 7b
+8:  ldp x9, x10, [x23, #VQ_EPOCH]
+    PUT x9, last_epoch
+    PUT w10, last_poc
+    mov w9, #1
+    PUT w9, have_order
+    ldr w24, [x23, #VQ_FLAGS]
+    ldr x25, [x23, #VQ_BUFFER]
+    ldp x26, x27, [x23, #VQ_SHOW]
+    sub w22, w22, #1
+    str w22, [x21]
+    add x9, x20, x22, lsl #6
+    ldp x10, x11, [x9]
+    stp x10, x11, [x23]
+    ldp x10, x11, [x9, #16]
+    stp x10, x11, [x23, #16]
+    ldr x10, [x9, #32]
+    str x10, [x23, #32]
+    tbz w24, #1, 9f // hidden preroll/postroll only feeds later references
+    mov x0, x25
+    bl _CVPixelBufferRelease
+    b next_loop
+9:  GET w9, _lamp_video_is_mp4
+    cbz w9, 10f
+    GET w9, have_time
+    cbz w9, 10f
+    GET x9, _lamp_video_show
+    cmp x26, x9
+    b.ge 10f
+    mov x0, x25
+    bl _CVPixelBufferRelease
+    b next_input_bad
+10: mov w9, #1
+    PUT w9, have_time
+    PUT x26, _lamp_video_show
+    PUT x27, _lamp_video_show_duration
+    ADR x9, _lamp_video_picture
+    ldr x0, [x9]
+    str x25, [x9]
+    bl _CVPixelBufferRelease
+    ADR x9, _lamp_video_outputs
+    ldr x10, [x9]
+    add x10, x10, #1
+    str x10, [x9]
+    mov w0, #1
+    b next_return
+next_input_bad:
+    mov w0, #-1
+    b 11f
+next_decoder_bad:
+    mov w0, #-2
+11: PUT w0, failure
+next_return:
+    LEAVE
+    ret
+
+// The container packet's epoch and display interval, as the shared reader
+// documents them. -> 1 consistent
+check_packet:
+    GET w9, _lamp_video_is_mp4
+    cbz w9, 2f
+    ADR x9, packet
+    ldr x10, [x9, #PACKET_EPOCH]
+    cbz x10, 1f
+    PUT x10, external_epoch
+    ldr x10, [x9, #PACKET_DURATION]
+    cmp x10, #0
+    b.le 1f
+    ldr w11, [x9, #PACKET_FLAGS]
+    tst w11, #~7 // empty samples are skipped by the source
+    b.ne 1f
+    ldp x12, x13, [x9, #PACKET_SHOW]
+    tbnz x12, #63, 1f
+    tbnz x13, #63, 1f
+    adds x12, x12, x13
+    b.vs 1f
+    cmp x13, #0 // hidden exactly when the interval is empty
+    cset w12, eq
+    ubfx w11, w11, #1, #1
+    cmp w11, w12
+    b.ne 1f
+2:  mov w0, #1
+    ret
+1:  mov w0, #0
+    ret
+
+// Origin of the visible picture on one axis. VideoToolbox trims the right and
+// bottom to the SPS crop but may leave the left/top offset to us, with the
+// pixels kept as documented extended pixels beyond the buffer's nominal size.
+// buffer size x0, extended before x1/after x2, visible w3, crop offset w4
+// -> x0 origin, or -1
+crop_origin:
+    subs x9, x4, x1
+    b.lo 1f
+    add x10, x9, w3, uxtw
+    add x11, x0, x2
+    cmp x10, x11
+    b.hi 1f
+    mov x0, x9
+    ret
+1:  cmp x0, w3, uxtw // already cropped into its own storage
+    csinv x0, xzr, xzr, eq
+    ret
+
+// Copy the current picture's visible NV12 into destination, whose capacity is
+// _lamp_video_picture_bytes. -> bytes, or 0
+FN _lamp_video_copy
+    ENTER 48
+    mov x19, x0
+    GET x20, _lamp_video_picture
+    cbz x20, 8f
+    mov x0, x20
+    mov x1, #1
+    bl _CVPixelBufferLockBaseAddress
+    cbnz w0, 8f
+    mov x21, #0
+    mov x0, x20
+    bl _CVPixelBufferGetPlaneCount
+    cmp x0, #2
+    b.ne 7f
+    ADR x22, geometry
+    mov x0, x20
+    mov x1, sp
+    add x2, sp, #8
+    add x3, sp, #16
+    add x4, sp, #24
+    bl _CVPixelBufferGetExtendedPixels // left, right, top, bottom
+    mov x0, x20
+    bl _CVPixelBufferGetWidth
+    ldp x1, x2, [sp]
+    ldr w3, [x22]
+    ldr w4, [x22, #16]
+    bl crop_origin
+    tbnz x0, #63, 7f
+    mov x23, x0
+    mov x0, x20
+    bl _CVPixelBufferGetHeight
+    ldp x1, x2, [sp, #16]
+    ldr w3, [x22, #4]
+    ldr w4, [x22, #20]
+    bl crop_origin
+    tbnz x0, #63, 7f
+    mov x24, x0
+    mov x25, #0 // plane
+1:  mov x0, x20
+    mov x1, x25
+    bl _CVPixelBufferGetBaseAddressOfPlane
+    mov x26, x0
+    mov x0, x20
+    mov x1, x25
+    bl _CVPixelBufferGetBytesPerRowOfPlane
+    mov x27, x0
+    lsr w9, w24, w25 // chroma has half the rows, interleaved UV
+    madd x26, x9, x27, x26
+    add x26, x26, x23
+    ldr w9, [x22, #4]
+    lsr w9, w9, w25
+    str x9, [sp]
+2:  mov x0, x19
+    mov x1, x26
+    ldr w2, [x22]
+    add x19, x19, x2
+    add x21, x21, x2
+    add x26, x26, x27
+    bl _memcpy
+    ldr x9, [sp]
+    subs x9, x9, #1
+    str x9, [sp]
+    b.ne 2b
+    add x25, x25, #1
+    cmp x25, #2
+    b.lo 1b
+7:  mov x0, x20
+    mov x1, #1
+    bl _CVPixelBufferUnlockBaseAddress
+    mov x0, x21
+    b 9f
+8:  mov x0, #0
+9:  LEAVE
+    ret
+
+// *{visible width, height, coded width, height}
+FN _lamp_video_size
+    ADR x9, geometry
+    ldp w10, w11, [x9]
+    ldp w12, w13, [x9, #8]
+    stp w10, w11, [x0]
+    stp w12, w13, [x0, #8]
+    ret
+
+// -> bytes of one visible NV12 picture
+FN _lamp_video_picture_bytes
+    ADR x9, geometry
+    ldp w10, w11, [x9]
+    umull x10, w10, w11
+    add x0, x10, x10, lsr #1
+    ret
+
+// -> 1 when VideoToolbox reports a hardware decoder, else 0
+FN _lamp_video_hardware
+    ENTER 16
+    str xzr, [sp]
+    GET x0, session
+    cbz x0, 1f
+    GOT x1, _kVTDecompressionPropertyKey_UsingHardwareAcceleratedVideoDecoder
+    ldr x1, [x1]
+    mov x2, #0
+    mov x3, sp
+    bl _VTSessionCopyProperty
+    cbnz w0, 1f
+    ldr x0, [sp]
+    cbz x0, 1f
+    GOT x9, _kCFBooleanTrue
+    ldr x9, [x9]
+    cmp x0, x9
+    cset w19, eq
+    bl _CFRelease
+    mov w0, w19
+    b 2f
+1:  mov w0, #0
+2:  LEAVE
+    ret
+
+.section __TEXT,__const
+.p2align 2
+container_boxes: // ftyp moov mdat free skip wide uuid pdin sidx styp
+    .ascii "ftypmoovmdatfreeskipwideuuidpdinsidxstyp"
+    .long 0
+
+.data
+.p2align 3
+.globl _lamp_video_picture, _lamp_video_show, _lamp_video_show_duration, _lamp_video_end
+.globl _lamp_video_inputs, _lamp_video_outputs, _lamp_video_cancel, _lamp_video_is_mp4
+_lamp_video_picture: .quad 0
+_lamp_video_show: .quad 0
+_lamp_video_show_duration: .quad 0
+_lamp_video_end: .quad 0
+_lamp_video_inputs: .quad 0
+_lamp_video_outputs: .quad 0
+view: .quad 0
+view_bytes: .quad 0
+compressed: .quad 0, 0 // buffer, capacity
+format: .quad 0
+session: .quad 0
+decoded: .quad 0
+external_epoch: .quad 0
+last_epoch: .quad 0
+geometry: .long 0, 0, 0, 0, 0, 0, 0, 0 // visible w/h, coded w/h, crop left/top, timing
+last_poc: .long 0
+queue_count: .long 0
+at_end: .long 0
+pending: .long 0
+failure: .long 0
+have_order: .long 0
+have_time: .long 0
+_lamp_video_cancel: .long 0
+_lamp_video_is_mp4: .long 0
+.bss
+.p2align 6
+parser: .zero HP_BYTES
+mp4: .zero VM_BYTES
+packet: .zero 80
+.p2align 6
+queue: .zero VQ_CAPACITY * VQ_ITEM

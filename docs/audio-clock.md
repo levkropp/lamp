@@ -98,7 +98,8 @@ is responsible for validating its own hardware mapping and EOF condition.
 Publication uses an aligned version counter and explicit memory barriers.
 Readers copy generation, position, rate and state from the same publication.
 Apple Silicon translation emits `dmb ish` for the new `mfence` instruction;
-native Mac concurrency and engine integration remain unverified. Linux tests
+the model and its concurrent readers pass natively there, and the
+[Mac engine](macos-video.md) publishes Core Audio's playback time through it. Linux tests
 exercise the component, without connecting it to PulseAudio.
 
 ## Verification

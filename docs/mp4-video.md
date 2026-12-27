@@ -146,7 +146,7 @@ and again before publishing a ready reader.
 - Every prior runtime object remains byte-identical (113 Windows, 86 Linux).
   Six linked audio decode comparisons per platform match the previous build;
   Windows imports/resources pass. Apple Silicon translation and assembly pass;
-  native Mac execution of this reader remains unverified.
+  the [native Mac run](macos-video.md) came later.
 
 FFmpeg, FFprobe, Python and C are test-only. The runtime reader is original
 assembly and links no external demuxer or codec library.

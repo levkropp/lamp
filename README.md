@@ -15,7 +15,7 @@ A small media player for Windows and Linux x86-64 and Apple Silicon macOS with h
 - Handwritten x86-64 assembly runtime and decoders, SSE2 baseline. One GNU-syntax source tree builds a static, libc-free Linux executable with `as`/`ld` and Windows executables with LLVM, following [Rhun](https://rhun.app/)'s approach.
 - Event-driven playback, a decode worker, and buffered PCM to absorb short scheduling stalls: WASAPI on Windows, the PulseAudio native protocol on Linux (PulseAudio or PipeWire), without libpulse. macOS uses native ARM64 Core Audio and AppKit adapters with translated shared decoders.
 - A compact mpv-inspired UI, with Rhun's assembly UI approach and minimalist visual style as references.
-- No codec DLL, C runtime, FFmpeg subprocess, or mpv engine in the player. Normal Windows system DLLs provide platform services; on Linux the player makes raw system calls. macOS uses libSystem, AppKit and AudioToolbox.
+- No codec DLL, C runtime, FFmpeg subprocess, or mpv engine in the player. Normal Windows system DLLs provide platform services; on Linux the player makes raw system calls. macOS uses libSystem, AppKit and AudioToolbox, and VideoToolbox/AVFoundation for the video commands.
 - MIT project license, with preserved MIT/MIT-0/CC0/BSD notices for reference-derived algorithms and data.
 
 LAMP aims to reduce stutters. It cannot guarantee uninterrupted playback during arbitrary system or driver stalls. [Same-machine playback measurements](docs/playback-benchmark.md) compare its assembly engine with mpv and VLC: headless on Windows, and on Linux through one PulseAudio server with startup, seek, CPU, memory and wakeups, idle and under load. On Linux, LAMP starts in 5–25 ms against 79–108 ms, and wakes about 21 times a second playing against 58–410. It uses 3–7 MiB resident against 50–62 MiB, and does not wake at all while paused. Shipping-GUI and audible-latency measurements remain pending.
@@ -46,7 +46,7 @@ build/macos/lamp-cli --check 'Music/track.opus'
 build/macos/lamp-cli --decode 'Music/track.ogg' 'track.f32'
 ```
 
-The Mac app has Open, Finder file-open/drop handlers, playlist playback, pause/replay, stop, timeline seeking and volume controls. Cmd+O opens; Cmd+Q quits. The CLI supports multi-file queues, `--repeat`, `--start`, `--rate HZ`, `--track`, `--tags`, `--chapters` and `--cover`. The CLI also supports next/previous, arrow and chapter keys, and repeat toggling. Resume, device controls and additional AppKit controls remain in progress. The current shared decoders build natively on ARM64, and the local bundle is ad-hoc signed. See [Mac build strategy, controls, verification and limits](docs/macos.md). The published v0.3.0 download remains Windows-only.
+The Mac app has Open, Finder file-open/drop handlers, playlist playback, pause/replay, stop, timeline seeking and volume controls. Cmd+O opens; Cmd+Q quits. The CLI supports multi-file queues, `--repeat`, `--start`, `--resume`, `--rate HZ`, `--track`, `--tags`, `--chapters` and `--cover`. The CLI also supports next/previous, arrow and chapter keys, and repeat toggling. `--video-play` plays H.264 MP4/MOV files with their audio ([Mac video](docs/macos-video.md)). Device controls and additional AppKit controls remain in progress. The current shared decoders build natively on ARM64, and the local bundle is ad-hoc signed. See [Mac build strategy, controls, verification and limits](docs/macos.md). The published v0.3.0 download remains Windows-only.
 
 On Linux x86-64, `./build.sh` produces a static `build/lamp-cli` with the same decoders, playback, checks and export. It plays through PulseAudio or PipeWire's pulse server by speaking their native protocol directly:
 
@@ -71,6 +71,7 @@ When many short files decode ahead, navigation still follows the file being hear
 
 | Format | Current support |
 | --- | --- |
+| H.264 (Mac CLI) | Experimental MP4/MOV playback synchronized to the heard audio, with exact seeking, pause and stepping; Annex B video; the same 8-bit Baseline/Main/High subset, checking and NV12 export, decoded by VideoToolbox; [commands and limits](docs/macos-video.md) |
 | H.264 (Windows CLI) | Experimental Annex B and MP4/MOV Baseline/Main/High 8-bit I/P/B video-only playback, CABAC/CAVLC, P/B weights, 8×8/custom quantization, retained references, pause/step and display-order NV12 export; MP4 uses file timestamps and supported edits; higher bit depths and A/V sync remain unfinished; [commands and limits](docs/h264.md) |
 | AIFF / AIFC | Signed PCM 1–32-bit, AIFC byte-order/fixed-container variants, float32/64, G.711, IMA4 and GSM 06.10; 1–8 channels, ordered Core Audio layouts, rounded 8–192 kHz output |
 | WAV | Little-endian RIFF/RF64/BW64, Sony Wave64 and big-endian RIFX audio framing, PCM 8/16/24/32-bit or float32/64; 1–8 channels, extensible valid bits/layouts, 8–192 kHz; G.711 A-law/µ-law, 2–5-bit IMA and Microsoft ADPCM, G.726, G.722 and GSM 06.10, MPEG audio and AC-3 data; [details](docs/wav.md#compressed-audio) |
@@ -174,7 +175,7 @@ Latest Opus work adds family 1 multistream decoding and the RFC stereo downmix. 
 
 [ROADMAP.md](ROADMAP.md) covers Opus, reliable audio playback, broader codecs and containers, video, subtitles, streaming, and eventual support for everything relevant that mpv supports. The [compatibility matrix](docs/compatibility.md) tracks the current gaps. Goals have acceptance gates, not promised release dates. Hardware decode should be used when it lowers system cost; handwritten assembly alone does not guarantee a faster codec.
 
-The [video scheduling component](docs/video-sync.md) now has a bounded frame queue, audio-clock conversion, pause/step and late-frame rules, verified independently on Windows/Linux. The audio-master component is not connected to real mixed-media playback yet; the Windows video-only window uses its own clock, with file timestamps for MP4/MOV and nominal timing for Annex B.
+The [video scheduling component](docs/video-sync.md) now has a bounded frame queue, audio-clock conversion, pause/step and late-frame rules, verified independently on Windows, Linux and macOS. On the Mac it is [connected to the heard audio position](docs/macos-video.md) for synchronized playback. Windows is not connected yet; its video-only window uses its own clock, with file timestamps for MP4/MOV and nominal timing for Annex B.
 
 The [Windows audio position snapshot](docs/audio-clock.md) now publishes coherent generation/rate/state and consumed media frames for the future A/V connection. It fixes shared-mode position during inserted starvation silence; pause, seek/reopen, stop and exact partial/empty EOF pass muted shared/exclusive native checks. Shared position measures the endpoint queue, not physical speaker latency. Mixed-media playback remains unfinished.
 

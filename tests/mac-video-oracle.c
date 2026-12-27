@@ -1,0 +1,54 @@
+/* Test-only driver for the native video session: replay, partial rewind,
+   timestamps, repeated open/close and released memory. Never shipped. */
+#include <CoreVideo/CoreVideo.h>
+#include <malloc/malloc.h>
+#include <mach/mach.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+extern int lamp_init(void),lamp_video_open(const char*,int),lamp_video_next(void),lamp_video_rewind(void);
+extern void lamp_video_close(void);
+extern uint64_t lamp_video_copy(void*),lamp_video_picture_bytes(void),lamp_video_inputs,lamp_video_outputs,lamp_allocated_bytes;
+extern int64_t lamp_video_show,lamp_video_show_duration,lamp_video_end;
+extern CVPixelBufferRef lamp_video_picture;
+extern unsigned lamp_video_cancel;
+static uint64_t checks;
+#define CHECK(x) do{checks++;if(!(x)){fprintf(stderr,"mac-video line %d: %s\n",__LINE__,#x);exit(1);}}while(0)
+static uint64_t hash(const unsigned char*p,uint64_t n,uint64_t h){for(uint64_t i=0;i<n;i++)h=(h^p[i])*1099511628211ull;return h;}
+static uint64_t footprint(void){task_vm_info_data_t v;mach_msg_type_number_t n=TASK_VM_INFO_COUNT;return task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&v,&n)?0:v.phys_footprint;}
+int main(int argc,char**argv){
+    CHECK(argc==3&&lamp_init());int loops=atoi(argv[2]);
+    CHECK(lamp_video_open(argv[1],1)==0);
+    uint64_t bytes=lamp_video_picture_bytes(),frames=0,total=0,first[4096],capacity=4096;unsigned char*pixels=malloc(bytes+64);
+    memset(pixels+bytes,0xa5,64);
+    printf("{\"end\":%lld,\"inputs\":%llu,\"pictures\":[",(long long)lamp_video_end,(unsigned long long)lamp_video_inputs);
+    int result;
+    while((result=lamp_video_next())==1){
+        CHECK(lamp_video_picture&&frames<capacity&&lamp_video_copy(pixels)==bytes);
+        for(int i=0;i<64;i++)CHECK(pixels[bytes+i]==0xa5);
+        first[frames]=hash(pixels,bytes,1469598103934665603ull);
+        printf("%s[%lld,%lld]",frames?",":"",(long long)lamp_video_show,(long long)lamp_video_show_duration);frames++;
+    }
+    CHECK(result==0&&frames&&frames==lamp_video_outputs&&!lamp_video_picture);
+    CHECK(lamp_video_next()==0); // the end is stable
+    // Rewind from every kind of position; output restarts exactly.
+    for(int pass=0;pass<4;pass++){
+        CHECK(lamp_video_rewind());uint64_t stop=pass==3?frames:(frames*(pass+1))/5;
+        for(uint64_t i=0;i<stop;i++){CHECK(lamp_video_next()==1&&lamp_video_copy(pixels)==bytes);CHECK(hash(pixels,bytes,1469598103934665603ull)==first[i]);total++;}
+    }
+    // Cancellation sticks until the next rewind.
+    CHECK(lamp_video_rewind()&&lamp_video_next()==1);lamp_video_cancel=1;CHECK(lamp_video_next()==-1);lamp_video_cancel=0;CHECK(lamp_video_next()==-1);
+    CHECK(lamp_video_rewind()&&lamp_video_next()==1&&lamp_video_copy(pixels)==bytes&&hash(pixels,bytes,1469598103934665603ull)==first[0]);
+    lamp_video_close();lamp_video_close();CHECK(!lamp_video_picture&&!lamp_allocated_bytes);
+    CHECK(lamp_video_open("/nonexistent/video.mp4",1)==1&&!lamp_allocated_bytes);
+    uint64_t settled=0,last=0;
+    for(int i=0;i<loops;i++){
+        CHECK(lamp_video_open(argv[1],i&1)==0);for(int j=0;j<=i%7;j++)CHECK(lamp_video_next()>=0);
+        lamp_video_close();CHECK(!lamp_allocated_bytes);last=footprint();if(i==loops/2)settled=last;
+    }
+    // Sessions and surfaces must not accumulate across the second half.
+    CHECK(loops<4||last<settled+8*1024*1024);
+    printf("],\"frames\":%llu,\"replayed\":%llu,\"reopens\":%d,\"footprint_growth\":%lld,\"checks\":%llu}\n",(unsigned long long)frames,(unsigned long long)total,loops,(long long)(last-settled),(unsigned long long)checks);
+    free(pixels);return 0;
+}

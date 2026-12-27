@@ -14,6 +14,8 @@ build/macos/lamp-cli --check ~/Music/track.opus
 build/macos/lamp-cli --decode ~/Music/track.ogg ./track.f32
 build/macos/lamp-cli --decode --rate 48000 --start 1:30 ~/Music/list.m3u8 ./queue.f32
 build/macos/lamp-cli --repeat --track 2 one.mkv two.mp4
+build/macos/lamp-cli --resume ~/Music/audiobook.m3u8
+build/macos/lamp-cli --video-play ~/Movies/clip.mp4
 build/macos/lamp-cli --tags ~/Music/track.mp3
 build/macos/lamp-cli --chapters ~/Music/book.m4a
 build/macos/lamp-cli --cover ~/Music/album.flac ./cover-image
@@ -22,7 +24,7 @@ build/macos/lamp-cli --version
 
 `--check` runs without an audio device. Export writes interleaved little-endian float32 stereo to a new destination; it never overwrites an existing file. Mono is duplicated, multichannel streams follow the existing documented stereo routing, and Opus output is 48 kHz. Malformed/inaccessible input returns status 2; export/output failures return 1. A failed export can leave a partial file.
 
-Playback, `--check` and `--decode` accept several files and M3U/M3U8/PLS playlists, using the shared [queue policies](queue.md). The default session rate is the first playable file's; later files are resampled to it. `--rate HZ` explicitly selects 1,000–768,000 Hz using LAMP's filter, `--start TIME` begins the first playable entry later, and `--track N` selects that audio ordinal in every file. `--repeat` loops playback only. Options precede paths; `--` ends them. The final `--decode` argument is the new output path. Core Audio may still convert the session rate to the device's rate. `--rate device`, output selection and resume remain pending on Mac.
+Playback, `--check` and `--decode` accept several files and M3U/M3U8/PLS playlists, using the shared [queue policies](queue.md). The default session rate is the first playable file's; later files are resampled to it. `--rate HZ` explicitly selects 1,000–768,000 Hz using LAMP's filter, `--start TIME` begins the first playable entry later, and `--track N` selects that audio ordinal in every file. `--repeat` loops playback only. Options precede paths; `--` ends them. The final `--decode` argument is the new output path. Core Audio may still convert the session rate to the device's rate. `--resume` keeps where Q or Ctrl+C stopped a list and starts there next time, with the [shared rules](queue.md#resume); its state is `~/Library/Application Support/LAMP/resume`. `--rate device` and output selection remain pending on Mac. The `--video-*` commands are described in [Mac video](macos-video.md).
 
 `--tags`, `--chapters` and `--cover` also run without an audio device. Tags use the shared ten normalized keys and print `key=value` lines in UTF-8; chapters print `HH:MM:SS.mmm title`. Control characters in displayed text become spaces. Cover export preserves the original embedded bytes, creates a new destination and prints its MIME type and byte count. It returns 2 without creating a file when no picture exists, or 4 on an output failure; it never replaces an existing destination. The native getter adapters preserve the shared metadata readers' additional length/type results explicitly across the ABI boundary.
 
@@ -54,7 +56,7 @@ This port follows [Rhun's macOS model](https://github.com/vshvedov/rhun/blob/mai
 4. `src/mac/platform.s` implements the decoder's file/mapping/allocation services through libSystem. Zeroed, page-aligned arenas use `mmap`; reservations initially protect payload pages, and commits use `mprotect` at the existing address. Each file mapping carries its own size, so nested playlists and containers can hold several mappings. Tracked allocation bytes must return to zero after closing a decoder. `runtime.s` supplies the translated string/division helpers. Vorbis initialization uses libSystem sin/cos/ldexp, rather than a system codec.
 5. Native ARM64 `audio.s`, `ui.s` and `cli.s` provide Core Audio, AppKit and console behavior. The AppKit shell invokes Objective-C runtime services directly from assembly; no C, Objective-C or Swift application source is compiled into the player.
 
-The shipped code is ARM64 Mach-O and executes directly on Apple Silicon. Translation happens once at build time; it does not interpret/emulate x86 instructions at runtime. No system media decoder, external codec library, FFmpeg subprocess or mpv engine performs decoding.
+The shipped code is ARM64 Mach-O and executes directly on Apple Silicon. Translation happens once at build time; it does not interpret/emulate x86 instructions at runtime. No external codec library, FFmpeg subprocess or mpv engine performs decoding, and no system decoder is used for audio. The separate [video commands](macos-video.md) hand parsed H.264 pictures to the system's VideoToolbox.
 
 Rhun is pinned at `4d11f81019617e6e3a3922c81f5dedc3025d7884`. Its translator and macros are retained unchanged; the string/division helpers are adapted with the full MIT notice in [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES). LAMP's normalizer, extensions, ABI/platform bridges and player backends are original additions. Rhun branding, fonts and assets are not included.
 

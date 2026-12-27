@@ -19,6 +19,10 @@ FN _main
     b cli_return
 1:  mov x0, x19
     mov x1, x20
+    bl cli_video
+    tbz w0, #31, cli_return
+    mov x0, x19
+    mov x1, x20
     bl cli_parse
     cbz w0, cli_usage
     sub w19, w19, w0
@@ -297,6 +301,7 @@ cli_interrupt:
 .include "cli_options.inc"
 .include "cli_controls.inc"
 .include "cli_resume.inc"
+.include "cli_video.inc"
 
 .section __TEXT,__cstring,cstring_literals
 check_opt: .asciz "--check"
@@ -305,7 +310,7 @@ version_opt: .asciz "--version"
 tags_opt: .asciz "--tags"
 chapters_opt: .asciz "--chapters"
 cover_opt: .asciz "--cover"
-usage: .asciz "LAMP macOS ARM64\nUsage: lamp-cli [--repeat] [--resume] [--start TIME] [--rate HZ] [--track N] FILE [MORE...]\n       lamp-cli --check [--start TIME] [--rate HZ] [--track N] FILE [MORE...]\n       lamp-cli --decode [--start TIME] [--rate HZ] [--track N] FILE [MORE...] NEW.f32\n       lamp-cli --tags FILE\n       lamp-cli --chapters FILE\n       lamp-cli --cover FILE NEW-IMAGE"
+usage: .asciz "LAMP macOS ARM64\nUsage: lamp-cli [--repeat] [--resume] [--start TIME] [--rate HZ] [--track N] FILE [MORE...]\n       lamp-cli --check [--start TIME] [--rate HZ] [--track N] FILE [MORE...]\n       lamp-cli --decode [--start TIME] [--rate HZ] [--track N] FILE [MORE...] NEW.f32\n       lamp-cli --tags FILE\n       lamp-cli --chapters FILE\n       lamp-cli --cover FILE NEW-IMAGE\n       lamp-cli --video-play VIDEO\n       lamp-cli --video-check VIDEO\n       lamp-cli --video-decode VIDEO NEW.nv12"
 playing_message: .asciz "LAMP: Core Audio playback. Space pauses/resumes; N/P next/previous; arrows seek; [/] chapters; R repeat; Q or Ctrl+C stops."
 bad_message: .asciz "LAMP: cannot open, decode or write this file."
 decode_message: .asciz "Unsupported, malformed, or inaccessible audio file. See docs/compatibility.md for codec and container limits."

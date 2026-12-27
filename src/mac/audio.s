@@ -2,6 +2,7 @@
 // AppKit never decodes during playback. Three bounded float PCM buffers.
 .include "mac.inc"
 .include "abi.inc"
+.include "layouts.inc"
 .equ FRAMES, 2048
 .equ BYTES, FRAMES * 8
 
@@ -25,7 +26,13 @@ FN _lamp_stop
     mov w1, #1
     bl _AudioQueueDispose
     str xzr, [x19]
-1:  bl _decoder_close
+1:  ADR x9, clock_epoch
+    ldr x9, [x9]
+    cbz x9, 5f
+    ADR x0, clock
+    mov w1, #AC_STOPPED // refused after an ended or failed generation
+    bl _audio_clock_status
+5:  bl _decoder_close
     ADR x9, _queue_announce
     str xzr, [x9]
     ADR x19, _lamp_paths
@@ -161,6 +168,7 @@ play_decode_fail:
     ldr x10, [x9]
     ADR x9, heard_output
     str x10, [x9]
+    bl begin_clock
     ADR x19, format
     ADR x9, _lamp_rate
     ldr w9, [x9]
@@ -202,13 +210,17 @@ play_decode_fail:
     cbz w10, audio_empty
     ADR x9, transport_reset
     str wzr, [x9]
+    mov w10, #2 // a movie prepares both streams before either starts
+    ADR x9, _lamp_start_paused
+    ldr w9, [x9]
+    cbnz w9, 4f
     ADR x9, queue
     ldr x0, [x9]
     mov x1, #0
     bl _AudioQueueStart
     cbnz w0, audio_fail
-    ADR x9, _lamp_state
     mov w10, #1
+4:  ADR x9, _lamp_state
     str w10, [x9]
     mov w0, #1
     b 2f
@@ -247,7 +259,17 @@ fill_buffer:
     mov w2, #0
     mov x3, #0
     bl _AudioQueueEnqueueBuffer
-    b 3f
+    cbnz w0, 3f
+    ldr w1, [x19, #16]
+    lsr x1, x1, #3
+    ADR x9, clock_submitted
+    ldr x10, [x9]
+    add x10, x10, x1
+    str x10, [x9]
+    ADR x0, clock
+    mov x2, x1
+    bl _audio_clock_submit
+    b 2f
 1:  str wzr, [x19, #16]
     ADR x9, _lamp_eof
     mov w10, #1
@@ -321,8 +343,14 @@ FN _lamp_pause
     cbz x0, 3f
     cmp w20, #1
     b.ne 1f
+    // A paused queue reports a rounded-up time, so keep the last running one.
+    bl observe_clock
+    ADR x9, queue
+    ldr x0, [x9]
     bl _AudioQueuePause
     cbnz w0, 3f
+    mov w0, #AC_PAUSED
+    bl set_clock_state
     mov w20, #2
     b 2f
 1:  cmp w20, #2
@@ -438,6 +466,7 @@ prime_position:
     str wzr, [x9]
     ADR x9, _lamp_decode_error
     str wzr, [x9]
+    bl begin_clock
     ADR x21, buffers
     mov x22, #0
 1:  ldr x0, [x21, x22, lsl #3]
@@ -606,9 +635,102 @@ FN _lamp_tick
     bl _lamp_navigate
     b 2f
 1:
+    ADR x0, mutex
+    bl _pthread_mutex_lock
+    ADR x9, clock_submitted // everything submitted has been played
+    ldr x1, [x9]
+    ADR x0, clock
+    mov w2, #AC_ENDED
+    bl _audio_clock_observe
+    ADR x0, mutex
+    bl _pthread_mutex_unlock
     bl publish_finished
 2:  ADR x9, _lamp_state
     ldr w0, [x9]
+    LEAVE
+    ret
+
+// A new clock generation at the heard position, before its first submission.
+// Called with exclusive ownership; positions count from the heard entry.
+begin_clock:
+    ENTER 32
+    bl update_heard
+    ADR x9, clock_submitted
+    stp xzr, xzr, [x9] // submitted, consumed
+    ADR x9, clock_epoch
+    ldr x10, [x9]
+    add x10, x10, #1
+    str x10, [x9]
+    ADR x11, _lamp_position
+    ldr x11, [x11]
+    stp x10, x11, [sp]
+    ADR x9, _lamp_rate
+    ldr w9, [x9]
+    stp x9, xzr, [sp, #16] // rate, mode 0, reserved
+    ADR x0, clock
+    mov x1, sp
+    bl _audio_clock_begin
+    LEAVE
+    ret
+
+// Map Core Audio's playback time onto submitted frames. Only the transport
+// owner calls this; the device query stays outside the callback lock.
+observe_clock:
+    ENTER 80
+    ADR x9, _lamp_state
+    ldr w9, [x9]
+    cmp w9, #1
+    b.ne 2f
+    ADR x9, queue
+    ldr x0, [x9]
+    cbz x0, 2f
+    mov x1, #0
+    mov x2, sp
+    mov x3, #0
+    bl _AudioQueueGetCurrentTime
+    cbnz w0, 2f // not started yet
+    ldr d0, [sp]
+    fcvtzs x19, d0 // negative until the first sample is due; NaN gives zero
+    ADR x0, mutex
+    bl _pthread_mutex_lock
+    ADR x9, clock_submitted
+    ldp x10, x11, [x9]
+    cmp x19, x10
+    csel x19, x19, x10, lt
+    cmp x19, x11
+    csel x19, x19, x11, gt
+    str x19, [x9, #8]
+    ADR x0, clock
+    mov x1, x19
+    mov w2, #0
+    bl _audio_clock_observe
+    ADR x0, mutex
+    bl _pthread_mutex_unlock
+2:  LEAVE
+    ret
+
+set_clock_state:
+    ENTER
+    mov w19, w0
+    ADR x0, mutex
+    bl _pthread_mutex_lock
+    ADR x0, clock
+    mov w1, w19
+    bl _audio_clock_status
+    ADR x0, mutex
+    bl _pthread_mutex_unlock
+    LEAVE
+    ret
+
+// *40-byte snapshot {generation, ns, state, 0, frames, rate, 0} -> 1/0. See
+// docs/audio-clock.md; positions are heard media time of the current entry.
+FN _lamp_clock
+    ENTER
+    mov x19, x0
+    bl observe_clock
+    ADR x0, clock
+    mov x1, x19
+    bl _audio_clock_read
     LEAVE
     ret
 
@@ -679,6 +801,9 @@ format:
 queue: .quad 0
 buffers: .quad 0, 0, 0
 entry_frames: .quad 0
+clock_epoch: .quad 0
+clock_submitted: .quad 0 // frames in this generation, then the consumed ones
+    .quad 0
 heard_output: .quad 0
 .globl _lamp_paths, _lamp_count, _lamp_index, _lamp_frames, _lamp_rate, _lamp_decode_error
 .globl _lamp_resumed, _lamp_resumed_ms // requested initial entry opened, and its start
@@ -690,6 +815,9 @@ _lamp_index: .long -1
 _lamp_rate: .long 0
 _lamp_decode_error: .long 0
 _lamp_resumed: .long 0
+.globl _lamp_start_paused
+_lamp_start_paused: .long 0
+.p2align 3
 .globl _lamp_position, _lamp_state, _lamp_eof, _lamp_volume, _lamp_error
 _lamp_position: .quad 0
 _lamp_state: .long 0
@@ -700,5 +828,7 @@ transport_reset: .long 1
 .bss
 .p2align 3
 mutex: .zero 64
+.p2align 6
+clock: .zero AC_BYTES
 .p2align 4
 seek_pcm: .zero BYTES

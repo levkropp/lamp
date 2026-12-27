@@ -116,7 +116,8 @@ Five isolated broken-policy objects each fail cleanly on both hosts: stale-epoch
 acceptance, paused advancement, reversing pictures, backward clocks and dropping
 the last frame. None enters a shipping binary. Native Windows runtime/import
 checks and six-format Windows/Linux audio smoke checks retain their existing
-scope. ARM64 macOS translation/assembly passes; native execution remains unverified.
+scope. The same oracle, vectors and five broken controls pass natively on ARM64
+macOS, where [synchronized playback](macos-video.md) uses this component.
 
 Reports: [Windows](../reports/video-sync-windows-verification.json),
 [Linux](../reports/video-sync-linux-verification.json),
