@@ -168,7 +168,7 @@ def main():
         return dict(set=kind, name=source.name, **data)
     with ThreadPoolExecutor(4) as pool:
         sessions = list(pool.map(session, inputs))
-    print(f'{len(sessions)} native sessions: replay, cancellation, reopen and timestamps', flush=True)
+    print(f'{len(sessions)} native sessions: replay, cancellation, reopen, timestamps and {sum(x["seeks"] for x in sessions)} seeks', flush=True)
 
     # Refusals happen before output exists; owned partial output is removed.
     failures = []

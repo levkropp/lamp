@@ -115,13 +115,15 @@ FN _lamp_video_rewind
     PUT wzr, failure
     PUT wzr, have_order
     PUT wzr, have_time
+    PUT xzr, skip_until
     LEAVE
     ret
 
 // Continue decoding so that the picture shown at a time (ns) can be produced:
 // restart at the last container sync sample composed at or before it, when that
-// sample really is an IDR picture; otherwise at the first picture. Pictures
-// before the target still come out and are for the caller to drop. -> 1/0
+// sample really is an IDR picture; otherwise at the first picture. Pictures that
+// end by the target, except the last of all, only serve later references and do
+// not come out. -> 1/0
 FN _lamp_video_seek
     ENTER
     mov x19, x0
@@ -131,6 +133,10 @@ FN _lamp_video_seek
     cbz w9, 8f
     cmp x19, #0
     b.le 8f
+    GET x9, _lamp_video_end
+    sub x9, x9, #1
+    cmp x9, x19
+    csel x24, x9, x19, lt
     ADR x20, mp4
     ADR x21, packet
     mov w22, #0 // best index
@@ -164,8 +170,11 @@ FN _lamp_video_seek
     b.ne 7f
     subs w22, w22, #1
     b.ne 5b
+    PUT x24, skip_until
     b 8f
 7:  bl _lamp_video_rewind
+    cbz w0, 9f
+    PUT x24, skip_until
     b 9f
 8:  mov w0, #1
 9:  LEAVE
@@ -256,6 +265,7 @@ FN _lamp_video_close
 // Release every queued picture and the current one.
 flush_queue:
     ENTER
+    bl finish_streaming
     ADR x19, queue_count
     ldr w20, [x19]
     ADR x21, queue
@@ -535,11 +545,34 @@ make_session:
 9:  LEAVE
     ret
 
-// VideoToolbox output callback; submission below is synchronous, so this
-// completes before the submit call returns.
+// Wait for pictures submitted without waiting for each. -> 1, or 0 when any of
+// them failed
+finish_streaming:
+    ENTER
+    ADR x19, streaming
+    ldr w9, [x19]
+    cbz w9, 1f
+    str wzr, [x19]
+    GET x0, session
+    cbz x0, 1f
+    bl _VTDecompressionSessionWaitForAsynchronousFrames
+1:  ADR x19, stream_failed
+    ldr w0, [x19]
+    str wzr, [x19]
+    eor w0, w0, #1
+    LEAVE
+    ret
+
+// VideoToolbox output callback. An ordinary submission is synchronous, so this
+// completes before the submit call returns. Streamed pictures have no output;
+// for them it may run on another thread and only records a failure.
 decoded_callback:
     ENTER
-    cbnz w2, 1f
+    cbz w2, 2f
+    mov w9, #1
+    PUT w9, stream_failed
+    b 1f
+2:
     cbz x4, 1f
     mov x0, x4
     bl _CVPixelBufferRetain
@@ -553,9 +586,11 @@ decoded_callback:
 
 // Submit the parsed picture: its slices, with four-byte lengths instead of
 // start codes. The parser's padding after the last slice is not part of a NAL
-// unit, whose final byte is never zero. -> 1/0
+// unit, whose final byte is never zero. w0=1 streams a picture that only later
+// pictures need: no output and no waiting. -> 1/0
 submit:
     ENTER 80
+    mov w27, w0
     ADR x19, parser
     ldr w20, [x19, #HP_SLICES]
     ldr w9, [x19, #HP_FRAME_BYTES]
@@ -608,9 +643,21 @@ submit:
     mov x5, #0
     mov x6, x21
     mov w7, #0
-    bl _CMBlockBufferCreateWithMemoryBlock
+    cbz w27, 1f
+    mov x1, #0 // a streamed picture owns its bytes
+    mov x3, #0
+    mov w7, #1 // allocate now
+1:  bl _CMBlockBufferCreateWithMemoryBlock
     mov w20, #0
     cbnz w0, 7f
+    cbz w27, 1f
+    mov x0, x23
+    ldr x1, [sp, #16]
+    mov x2, #0
+    mov x3, x21
+    bl _CMBlockBufferReplaceDataBytes
+    cbnz w0, 7f
+1:
     str x21, [sp, #32]
     add x9, sp, #24
     str x9, [sp]
@@ -627,11 +674,19 @@ submit:
     PUT xzr, decoded
     GET x0, session
     ldr x1, [sp, #24]
-    mov w2, #0 // synchronous
+    mov w9, #3 // asynchronous, without output
+    cmp w27, #0
+    csel w2, wzr, w9, eq
     mov x3, #0
     add x4, sp, #40
     bl _VTDecompressionSessionDecodeFrame
     cbnz w0, 7f
+    cbz w27, 1f
+    mov w20, #1
+    PUT w20, streaming
+    b 7f
+1:  bl finish_streaming // earlier references must have decoded too
+    cbz w0, 7f
     GET x9, decoded
     cmp x9, #0
     cset w20, ne
@@ -700,9 +755,22 @@ next_parsed_ready:
     str w22, [x21]
     cbnz w22, 2b
 next_decode:
+    // Before a seek target, skip what nothing refers to and stream the rest.
+    mov w25, #0
+    GET x9, skip_until
+    cbz x9, 1f
+    ADR x10, packet
+    ldp x11, x12, [x10, #PACKET_SHOW]
+    add x11, x11, x12
+    cmp x11, x9
+    b.gt 1f
+    mov w25, #1
+    ldr w9, [x19, #HP_FRAME_REF]
+    cbz w9, 2f
+1:  mov w0, w25
     bl submit
     cbz w0, next_decoder_bad
-    PUT wzr, pending
+2:  PUT wzr, pending
     ldr x23, [x19, #HP_EPOCH]
     ldrsw x24, [x19, #HP_OUTPUT_POC]
     // Output order may never step back within an epoch.
@@ -734,6 +802,7 @@ next_decode:
     GET w12, _lamp_video_timed
     cbz w12, 6f
     ldr w12, [x11, #PACKET_FLAGS]
+    orr w12, w12, w25, lsl #1 // a skipped picture is hidden and has no buffer
 6:  str w12, [x10, #VQ_FLAGS]
     ldp x12, x13, [x11, #PACKET_SHOW]
     stp x12, x13, [x10, #VQ_SHOW]
@@ -1010,6 +1079,7 @@ format: .quad 0
 session: .quad 0
 decoded: .quad 0
 external_epoch: .quad 0
+skip_until: .quad 0 // 0 outside a seek
 last_epoch: .quad 0
 geometry: .long 0, 0, 0, 0, 0, 0, 0, 0 // visible w/h, coded w/h, crop left/top, timing
 last_poc: .long 0
@@ -1018,6 +1088,8 @@ at_end: .long 0
 pending: .long 0
 failure: .long 0
 have_order: .long 0
+streaming: .long 0
+stream_failed: .long 0
 have_time: .long 0
 _lamp_video_cancel: .long 0
 _lamp_video_timed: .long 0

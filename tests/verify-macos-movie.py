@@ -166,9 +166,28 @@ def main():
     timing = play(0, 3.8)
     assert timing['dropped'] == 0 and timing['worst_late_ms'] < 12 and timing['audio_vs_host_drift_ms'] < 12, timing
     print('timing alone:', json.dumps(timing), flush=True)
+    # Ordinary encoder settings, up to 250 pictures between IDRs, one at a time.
+    load = work/'mac-movie-load'
+    compile_c(load, [ROOT/'tests/mac-movie-load.c'], objects=[library], libraries=['-framework', 'CoreVideo'])
+
+    def big(size, rate, preset, name):
+        target = work/name
+        if not target.exists():
+            r = call('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=size={size}:rate={rate}:d=5',
+                     '-f', 'lavfi', '-i', 'sine=d=5', '-c:v', 'libx264', '-preset', preset, '-pix_fmt', 'yuv420p',
+                     '-c:a', 'aac', target)
+            assert r.returncode == 0, r.stderr[-300:]
+        r = call(load, target)
+        assert r.returncode == 0, r.stderr
+        result = dict(name=name, **json.loads(r.stdout))
+        assert result['state'] == 3 and result['dropped'] == 0 and result['leaked'] == 0, result
+        assert result['presented'] == 5*rate, result
+        print('load:', json.dumps(result), flush=True)
+        return result
+    loads = [big('1920x1080', 60, 'medium', 'load-1080p60.mp4'), big('3840x2160', 30, 'veryfast', 'load-2160p30.mkv')]
     sources = ['src/mac/movie.s', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s', 'src/video_mkv.s',
-               'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/mac-app-movie.m', 'tests/verify-macos-movie.py']
-    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, windows=windows, app=app_records,
+               'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/mac-app-movie.m', 'tests/mac-movie-load.c', 'tests/verify-macos-movie.py']
+    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, load=loads, windows=windows, app=app_records,
                   sources={s: sha(ROOT/s) for s in sources}, cli_sha256=sha(cli),
                   scope='Real Core Audio sessions at volume zero with indexed pictures. Lateness is relative to the engine\'s '
                         'AudioQueue position; physical speaker/display latency is not measured.')

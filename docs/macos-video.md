@@ -65,7 +65,9 @@ their own private translated-code stack.
 
 Seeking is exact: decoding restarts at the last container sync sample at or
 before the target that really is an IDR picture, otherwise at the first picture,
-and pictures that end before the target are decoded but not shown.
+and pictures that end before the target are not shown. Those that no later
+picture refers to are not decoded; the rest are submitted without waiting for each
+one. How long a seek takes depends on the distance from that IDR picture.
 
 ## Verification
 
@@ -93,15 +95,27 @@ the video, no audio, and Annex B. No picture was dropped
 and all 408 paused seeks showed the picture whose interval contains the target.
 Pause, stepping, end of file and replay are checked for each. In a run by
 itself, pictures appeared at most 3.0 ms after the audio position reached their
-time (1.3 ms on average), including the test's own 2 ms polling interval. The
+time (1.4 ms on average), including the test's own 2 ms polling interval. The
 window test compares the pixels its display layer reports with the scheduled
 picture. The app's own shell is driven through its buttons, timeline, keys and
 open handler, including switches between video, audio and audio-only MP4. Its
 fullscreen layout is checked without entering fullscreen.
 
+Two five-second files with x264's default 250-picture GOP play without a drop:
+
+| File | Player CPU | Wakeups/s | Slowest of seven seeks |
+| --- | --- | --- | --- |
+| 1920×1080, 60 fps, MP4 | 4.1% of one core | 67 | 178 ms |
+| 3840×2160, 30 fps, Matroska | 2.9% of one core | 36 | 457 ms |
+
+That is LAMP's own process, without a window. VideoToolbox also works in a system
+service and the window server composes the picture; their use is not included.
+Seeking blocks the window meanwhile. In the decoding suite, 800 seeks return
+pictures identical to continuous decoding.
+
 Lateness is relative to the AudioQueue position. **Physical speaker and display
-latency are not measured**, and neither are CPU/GPU use, power, or displays with
-other refresh rates.
+latency are not measured**, and neither are whole-system CPU/GPU use, power, or
+displays with other refresh rates.
 
 ## Remaining work
 
