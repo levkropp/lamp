@@ -43,7 +43,7 @@ def main():
     extension = '.exe' if WINDOWS else ''
     cli = out / ('lamp-cli' + extension)
     mkv = module('mkv_helpers', ROOT / 'tests/verify-matroska.py')
-    shared = {p.stem for p in (ROOT / 'src').glob('*.s')} | {'platform', 'linux_platform'}
+    shared = {p.stem for p in (ROOT / 'src').glob('*.s')} | {'platform','linux_platform','mac_platform'}
     objects = [p for p in sorted((out / 'obj').glob('*.obj' if WINDOWS else '*.o')) if p.stem in shared]
     libraries = list((out / 'obj').glob('*.lib')) if WINDOWS else ['-no-pie', '-Wl,-z,noexecstack']
     source_oracle=out/('matroska-preroll-source'+extension)
@@ -223,7 +223,7 @@ def main():
         track = mkv.parse(path);track.update(rate=48000, discard=0)
         save('lifecycle.mka', make(track, [samples(packet) for packet in track['frames']], 250000001, padded=True)[0])
     (work / 'fixtures.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    shared = {p.stem for p in (ROOT / 'src').glob('*.s')} | {'platform', 'linux_platform'}
+    shared = {p.stem for p in (ROOT / 'src').glob('*.s')} | {'platform','linux_platform','mac_platform'}
     objects = [p for p in sorted((out / 'obj').glob('*.obj' if WINDOWS else '*.o')) if p.stem in shared]
     libraries = list((out / 'obj').glob('*.lib')) if WINDOWS else ['-no-pie', '-Wl,-z,noexecstack']
     oracle, chain, guard = [out / ('matroska-preroll-' + name + extension) for name in ['oracle', 'chain', 'guard']]

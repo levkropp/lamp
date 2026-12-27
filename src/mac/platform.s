@@ -100,9 +100,7 @@ mem_map:
     bl _mprotect
     cbnz w0, 2f
 1:  ADR x9, _lamp_allocated_bytes
-    ldr x10, [x9]
-    add x10, x10, x19
-    str x10, [x9]
+    ldadd x19, x10, [x9] // audio and video readers allocate concurrently
     add x0, x22, #0x4000
     WIN_LEAVE
 2:  mov x0, x22
@@ -138,9 +136,8 @@ FN mem_free
     bl _munmap
     cbnz w0, 1f
     ADR x9, _lamp_allocated_bytes
-    ldr x10, [x9]
-    sub x10, x10, x19
-    str x10, [x9]
+    neg x19, x19
+    ldadd x19, x10, [x9]
 1:  WIN_LEAVE
 
 // Math helpers used solely to initialize Vorbis tables. Native libSystem math,

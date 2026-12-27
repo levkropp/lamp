@@ -20,7 +20,7 @@ def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def run(args, timeout=120):
-    p=subprocess.run(list(map(str,args)),capture_output=True,timeout=timeout,creationflags=subprocess.CREATE_NO_WINDOW)
+    p=subprocess.run(list(map(str,args)),capture_output=True,timeout=timeout,**({'creationflags':subprocess.CREATE_NO_WINDOW} if WINDOWS else {}))
     assert p.returncode==0,(args,p.returncode,p.stdout[-2000:],p.stderr[-2000:])
     return p.stdout
 

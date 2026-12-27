@@ -14,7 +14,7 @@ def run(args,timeout=120):
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--bin',type=Path,default=ROOT/('bin/mkv-clock-check' if WINDOWS else 'build/mkv-clock-check'));parser.add_argument('--fixtures',type=Path);parser.add_argument('--probe',action='store_true');args=parser.parse_args();out=args.bin.resolve();work=out/'matroska-clock';work.mkdir(parents=True,exist_ok=True);ext='.exe' if WINDOWS else '';cli=out/('lamp-cli'+ext)
  spec=importlib.util.spec_from_file_location('m',ROOT/'tests/verify-matroska.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
- shared={p.stem for p in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'};objects=[p for p in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if p.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
+ shared={p.stem for p in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[p for p in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if p.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
  source_oracle=out/('matroska-clock-source'+ext);compile_c(source_oracle,[ROOT/'tests/track-source-oracle.c'],objects=objects,libraries=libraries)
  def source_pcm(path):
   target=work/'source.f32';run([source_oracle,path,0,target]);return target.read_bytes()
@@ -155,7 +155,7 @@ def main():
   for label,encoder in [('opus','libopus'),('vorbis','libvorbis')]:
    path=work/(label+'-lifecycle-encoder.mka');run(['ffmpeg','-v','error','-y','-f','lavfi','-i','aevalsrc=0.2*sin(2*PI*317*t)|0.13*sin(2*PI*733*t):s=48000:d=12','-c:a',encoder,path]);track=m.parse(path);times=track['timestamps_ns'];index=next(i for i,t in enumerate(times) if t>=4700000000);first=1 if label=='vorbis' else 0;index=first+4*((index-first)//4);track['timestamps_ns']=[t+100000000+(500000000 if i>=index else 0) for i,t in enumerate(times)];name=label+'-lifecycle.mka';save(name,m.mux(track,lacing=3,group=4));manifest['lifecycle'].append(name)
  (work/'fixtures.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
- shared={p.stem for p in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'};objects=[p for p in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if p.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'];oracle=out/('matroska-clock-oracle'+ext);chain=out/('matroska-clock-chain'+ext)
+ shared={p.stem for p in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[p for p in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if p.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'];oracle=out/('matroska-clock-oracle'+ext);chain=out/('matroska-clock-chain'+ext)
  guard=out/('matroska-clock-guard'+ext);sparse=out/('matroska-clock-sparse'+ext)
  for target,file in [(oracle,'matroska-timing-oracle.c'),(chain,'chain-oracle.c'),(guard,'speex-matroska-oracle.c'),(sparse,'matroska-clock-sparse-oracle.c')]:compile_c(target,[ROOT/'tests'/file],objects=objects,libraries=libraries)
  checks=[]

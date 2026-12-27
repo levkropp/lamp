@@ -12,7 +12,7 @@ import struct
 import subprocess
 import time
 from pathlib import Path
-from lamp_test import ROOT, WINDOWS, MACOS, compile_c
+from lamp_test import ROOT, WINDOWS, MACOS, MacVariant, compile_c, mac_library, native_object
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--bin', type=Path, required=True)
@@ -20,8 +20,8 @@ p.add_argument('--controls', action='store_true', help='also prove five broken-p
 args = p.parse_args()
 out = args.bin.resolve()
 if MACOS:
-    raise SystemExit('Native ARM64 execution is not yet covered by this suite.')
-obj = out / 'obj' / ('video_sync.obj' if WINDOWS else 'video_sync.o')
+    mac_library(out)
+obj = native_object(out, 'video_sync')
 if not obj.is_file():
     raise SystemExit(f'Build first: missing {obj}')
 work = out / 'video-sync'
@@ -54,7 +54,7 @@ if result.returncode:
 report = json.loads(result.stdout)
 report.update(elapsed_seconds=round(time.perf_counter()-begin, 6),
               platform=platform.platform(), machine=platform.machine(),
-              scope='Assembly component verification only. Simulated media timestamps and audible sample clocks; no video decoder, GPU, real A/V playback, power or native macOS execution is established.',
+              scope='Assembly component verification only. Simulated media timestamps and audible sample clocks; no video decoder, GPU, real A/V playback or power is established.',
               policies=['stable presentation ordering; 32 owned tokens maximum',
                         'atomic rejection of stale epochs, invalid clocks and overflowing frame ends',
                         'audible sample clock floor conversion using integer arithmetic',
@@ -106,10 +106,13 @@ if args.controls:
                                 wsl_path(path), '-o', wsl_path(control_obj)], check=True)
             else:
                 subprocess.run([*command, '-filetype=obj', '-I', ROOT/'src', path, '-o', control_obj], check=True)
+        elif MACOS:
+            variant = MacVariant(work, path)
+            control_obj = variant.path
         else:
             subprocess.run(['as', '--64', '-I', ROOT/'src', path, '-o', control_obj], check=True)
         control_exe = work/(name+('.exe' if WINDOWS else ''))
-        compile_c(control_exe, [ROOT/'tests/video-sync-oracle.c'], objects=[control_obj],
+        compile_c(control_exe, [ROOT/'tests/video-sync-oracle.c'], objects=[variant if MACOS else control_obj],
                   libraries=[] if WINDOWS else ['-no-pie', '-Wl,-z,noexecstack'])
         failed = subprocess.run([str(control_exe), str(vectors)], capture_output=True, timeout=90,
                                 **({'creationflags': subprocess.CREATE_NO_WINDOW} if WINDOWS else {}))

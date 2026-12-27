@@ -144,15 +144,7 @@ def build_lamp():
     """Builds lamp-cli and returns the library of its assembly objects for tests."""
     out = out_dir()
     if MACOS:
-        run([sys.executable, ROOT / 'tools/build-mac.py', '--output', out], capture=False)
-        objects = [p for p in sorted((out / 'obj').glob('*.o'))
-                   if p.name not in ('mac_cli.o', 'mac_ui.o')]
-        library = out / 'liblamp-test.dylib'
-        temporary = library.with_name(f'{library.stem}.{os.getpid()}.dylib')
-        run(['xcrun', 'clang', '-arch', 'arm64', '-dynamiclib', '-o', temporary,
-             '-Wl,-install_name,' + str(library), *objects, '-framework', 'AudioToolbox'])
-        os.replace(temporary, library)
-        return library
+        return mac_library(out)
     if WINDOWS:
         python = sys.executable or 'python'
         run([python, ROOT / 'tools/build-windows.py', '--out', out, '--tests'], capture=False)
@@ -172,6 +164,142 @@ def build_lamp():
     run(['ar', 'rcs', temporary, *objects])
     os.replace(temporary, library)
     return library
+
+
+# ------------------------------------------------------- native macOS oracles
+MAC_FRAMEWORKS = [x for name in ('AudioToolbox', 'CoreFoundation', 'CoreMedia', 'CoreVideo', 'VideoToolbox')
+                  for x in ('-framework', name)] + ['-lobjc']
+
+
+def mac_library(out):
+    """The test dylib of a native build, rebuilt only when a source is newer.
+
+    Suites may run at the same time: the lock admits one build per directory,
+    and a current library is reused instead of being replaced under a reader.
+    """
+    import fcntl
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    library = out / 'liblamp-test.dylib'
+    if os.environ.get('LAMP_MAC_BUILD_FIXED') == str(out.resolve()) and library.exists():
+        return library   # a runner built this once for all of its suites
+    inputs = [p for folder in ('src', 'tools') for p in (ROOT / folder).rglob('*')
+              if p.suffix in ('.s', '.inc', '.py') and not {'win', 'linux'} & set(p.relative_to(ROOT).parts)]
+    inputs.append(ROOT / 'VERSION')
+    with (out / '.build-lock').open('w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        newest = max(p.stat().st_mtime for p in inputs)
+        built = [library, out / 'lamp-cli', out / 'lamp']
+        if all(p.exists() and p.stat().st_mtime > newest for p in built):
+            return library
+        run([sys.executable, ROOT / 'tools/build-mac.py', '--output', out], capture=False)
+        temporary = library.with_name(f'{library.stem}.{os.getpid()}.dylib')
+        run(['xcrun', 'clang', '-arch', 'arm64', '-dynamiclib', '-o', temporary,
+             '-Wl,-install_name,' + str(library), *mac_objects(out), *MAC_FRAMEWORKS])
+        os.replace(temporary, library)
+        os.utime(library)
+    return library
+
+
+def mac_objects(out):
+    """Every native object except the two programs' entry points."""
+    return [p for p in sorted((Path(out) / 'obj').glob('*.o')) if p.name not in ('mac_cli.o', 'mac_ui.o')]
+
+
+def native_object(out, name):
+    """One assembly object of a build; 'platform' is that system's services."""
+    if name == 'platform' and not WINDOWS:
+        name = 'mac_platform' if MACOS else 'linux_platform'
+    return Path(out) / 'obj' / (name + ('.obj' if WINDOWS else '.o'))
+
+
+class MacVariant:
+    """A test-only object translated for native oracles: a probe, or a changed
+    copy of a shared source. Oracles naming one link statically."""
+    def __init__(self, directory, source, text=None):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('lamp_build_mac', ROOT / 'tools/build-mac.py')
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        name = Path(directory) / Path(source).stem
+        translated = name.with_name(name.name + '.a64.s')
+        builder.translate(Path(source), translated, text)
+        self.path = name.with_name(name.name + '.a64.o')
+        run(['xcrun', 'clang', '-arch', 'arm64', '-c', translated, '-o', self.path])
+
+    def read_bytes(self):   # suites record the hash of every control object
+        return self.path.read_bytes()
+
+
+def mac_symbols(objects):
+    """(functions, data, undefined) external names of Mach-O objects."""
+    functions, data, undefined = set(), set(), set()
+    for line in run(['nm', '-g', *objects]).splitlines():
+        fields = line.split()
+        if len(fields) >= 2 and len(fields[-2]) == 1:
+            (undefined if fields[-2] == 'U' else functions if fields[-2] == 'T' else data).add(fields[-1])
+    return functions, data - functions, undefined - functions - data
+
+
+def mac_static(output, named, oracle):
+    """Link exactly the named translated objects with an oracle that replaces
+    some of their services. C symbols carry an underscore and Apple's calling
+    convention; the translated code has neither, so imports satisfied by C get
+    a shim (functions) or a linker alias (data), and exports get bridges.
+    """
+    out = next(p.parent.parent for p in named if p.parent.name == 'obj') if any(p.parent.name == 'obj' for p in named) else out_dir()
+    runtime = out / 'obj/mac_runtime.o'
+    functions, _, undefined = mac_symbols([*named, runtime])
+    provided, values, _ = mac_symbols(oracle)
+    source = (ROOT / 'src/mac/bridge.s').read_text()
+    text = [source[:source.index('.endm') + 6]]
+    text += [f'BRIDGE {n}\n' for n in sorted(functions) if not n.startswith('_')]
+    if 'resample_open' in functions:   # its bridge adapts a C source callback
+        callback = source[source.index('FN mac_resample_source'):]
+        text.append(callback[:callback.index('WIN_LEAVE') + 10] + '.data\n.p2align 3\nnative_resample_source: .quad 0\n')
+    flags = []
+    for name in sorted(undefined):
+        if '_' + name in provided:
+            text.append(f'FN {name}\n WIN_ENTER\n mov x0, x3\n mov x1, x2\n mov x2, x4\n mov x3, x5\n bl _{name}\n WIN_LEAVE\n')
+        elif '_' + name in values:
+            flags.append(f'-Wl,-alias,_{name},{name}')
+    text.append('.data\n.p2align 3\n.globl _lamp_stack_top, _lamp_video_stack_top, _lamp_clock_stack_top\n'
+                '_lamp_stack_top: .quad 0\n_lamp_video_stack_top: .quad 0\n_lamp_clock_stack_top: .quad 0\n')
+    shim = output.with_name(output.name + '-mac-shim.s')
+    shim.write_text(''.join(text))
+    return [*named, runtime, shim], flags, ['-I' + str(ROOT / 'src/mac')]
+
+
+def mac_link(output, objects, libraries, compile_sources):
+    """Suites name the ELF/COFF objects under test. Translated objects use a
+    private calling convention, so native oracles link their Apple ABI bridges
+    in the test library instead. An oracle that defines services itself, or
+    names a MacVariant, links just its objects. ELF linker options do not apply.
+    """
+    shared = {p.stem for p in (ROOT / 'src').glob('*.s')} | {'mac_platform', 'linux_platform'}
+    named, rest, variant = [], [], False
+    for p in objects:
+        if isinstance(p, MacVariant):
+            named.append(p.path)
+            variant = True
+        elif Path(p).parent.name == 'obj' and Path(p).stem in shared:
+            named.append(Path(p))
+        else:
+            rest.append(p)
+    libraries = [p for p in libraries if str(p) not in ('-no-pie', '-Wl,-z,noexecstack')]
+    if not named:
+        return rest, libraries, [], None
+    for p in named:
+        if p.parent.name == 'obj':
+            library = mac_library(p.parent.parent)
+            break
+    oracle = compile_sources()
+    imports = mac_symbols(named)[2]
+    functions, data, _ = mac_symbols(oracle)
+    if variant or any('_' + n in functions | data for n in imports):
+        linked, flags, includes = mac_static(output, named, oracle)
+        return [*rest, *linked], [*libraries, *flags], includes, oracle
+    return [*rest, *([] if library in map(Path, (*rest, *libraries)) else [library])], libraries, [], oracle
 
 
 # ---------------------------------------------------------------- C oracles
@@ -239,8 +367,19 @@ def compile_c(output, sources, objects=(), defines=(), includes=(), fp='precise'
             produced.append(obj)
         return produced
     sources = list(sources)
-    if MACOS and any(Path(p).name == 'liblamp-test.dylib' for p in (*objects, *libraries)):
-        init = output.parent / 'mac-oracle-init.c'
+    if MACOS:
+        def compile_sources():
+            work = output.with_name(output.name + '-obj')
+            work.mkdir(parents=True, exist_ok=True)
+            built = [work / f'{i}-{Path(source).stem}.o' for i, source in enumerate(sources)]
+            for source, target in zip(sources, built):
+                run([tool, *flags, '-c', source, '-o', target])
+            return built
+        objects, libraries, extra, built = mac_link(output, objects, libraries, compile_sources)
+        flags += extra
+        sources = built or sources
+    if MACOS and any(Path(p).name in ('liblamp-test.dylib', output.name + '-mac-shim.s') for p in (*objects, *libraries)):
+        init = output.parent / (output.name + '-mac-init.c')
         init.write_text('extern int lamp_init(void);\n'
                         '__attribute__((constructor)) static void init(void) {\n'
                         '    if (!lamp_init()) __builtin_trap();\n}\n')

@@ -37,7 +37,8 @@ def prepare():
   for member in bundle.getmembers():
    target=(parent/member.name).resolve()
    if not target.is_relative_to(source.resolve()) or member.issym() or member.islnk():raise RuntimeError('Unsafe Speex archive member')
-  bundle.extractall(parent,filter='data')
+  current=lambda m:(parent/m.name).is_file() and (parent/m.name).read_bytes()==bundle.extractfile(m).read()
+  bundle.extractall(parent,[m for m in bundle.getmembers() if not (m.isfile() and current(m))],filter='data')
  # Release tarballs normally generate this during configure. Keep source
  # files pristine; this portable test-only type header is a build product.
  generated=parent/'speex-test-include/speex';generated.mkdir(parents=True,exist_ok=True)

@@ -13,8 +13,56 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from arm64_lamp import Source, Translator
 
 
+def stack(name):
+    """Shared functions that run beside the audio decoder use another stack."""
+    if name == 'audio_clock_read':
+        return ', _lamp_clock_stack_top'
+    return ', _lamp_video_stack_top' if name.startswith(('video_', 'h264_')) else ''
+
+
+FRAMEWORKS = [x for name in ('AudioToolbox', 'CoreFoundation', 'CoreMedia', 'CoreVideo', 'VideoToolbox')
+              for x in ('-framework', name)] + ['-lobjc']
+
+
 def run(*args):
     subprocess.run([str(a) for a in args], cwd=ROOT, check=True)
+
+
+def translate(path, target, text=None):
+    """Write native assembly for one shared source; returns its exported functions.
+
+    text replaces the file's contents, for test-only variants of a source.
+    """
+    source = Source([str(ROOT/'src'), str(Path(path).parent)], {})
+    if text is None:
+        source.run(str(path))
+    else:
+        variant = target.with_suffix('.variant.s')
+        variant.write_text(text)
+        source.run(str(variant))
+    # Darwin C callers need underscored data aliases and native ABI function
+    # bridges. Inspect the expanded source so included modules count too.
+    labels = {s.name for s in source.stmts if s.kind == 'label'}
+    public = {n.strip() for s in source.stmts
+              if s.kind == 'dir' and s.name in ('.globl', '.global')
+              for n in s.args.split(',')} & labels
+    proc = {s.args.split(',')[0].strip() for s in source.stmts
+            if s.kind == 'dir' and s.name == '.type' and '@function' in s.args}
+    for name in sorted(public - proc):
+        source.statement('.globl _' + name, (str(path), 1))
+        source.statement('.set _%s, %s' % (name, name), (str(path), 1))
+    target.write_text(Translator(source, str(path)).run())
+    return public & proc
+
+
+def layouts(target):
+    """Shared context layouts for native code: the .equ lines, without x86 macros."""
+    text = []
+    for name in ('h264', 'video_mp4', 'video_sync', 'audio_clock'):
+        for line in (ROOT/'src'/(name+'.inc')).read_text().splitlines():
+            if line.startswith('.equ '):
+                text.append(line.split('#')[0].rstrip())
+    target.write_text('\n'.join(text)+'\n')
 
 
 def build(out, release=False):
@@ -27,32 +75,20 @@ def build(out, release=False):
     version = (ROOT/'VERSION').read_text().strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?', version):
         raise SystemExit('VERSION is not a supported bundle version.')
+    layouts(a64/'layouts.inc')
     objects = []
     functions = []
     for p in sorted((ROOT/'src').glob('*.s')):
-        source = Source([str(ROOT/'src')], {})
-        source.run(str(p))
-        # Darwin C callers need underscored data aliases and native ABI function
-        # bridges. Inspect the expanded source so included modules count too.
-        labels = {s.name for s in source.stmts if s.kind == 'label'}
-        public = {n.strip() for s in source.stmts
-                  if s.kind == 'dir' and s.name in ('.globl', '.global')
-                  for n in s.args.split(',')} & labels
-        proc = {s.args.split(',')[0].strip() for s in source.stmts
-                if s.kind == 'dir' and s.name == '.type' and '@function' in s.args}
-        functions.extend(public & proc)
-        for name in sorted(public - proc):
-            source.statement('.globl _' + name, (str(p), 1))
-            source.statement('.set _%s, %s' % (name, name), (str(p), 1))
         target = a64 / (p.stem + '.s')
-        target.write_text(Translator(source, str(p)).run())
+        functions.extend(translate(p, target))
         o = obj / (p.stem + '.o')
         run(*compiler, '-c', target, '-o', o)
         objects.append(o)
     # Export the same callable decoder API to native test oracles.
     bridge = a64 / 'bridge.s'
     bridge.write_text((ROOT/'src/mac/bridge.s').read_text() + '\n' +
-                      '\n'.join('BRIDGE '+n for n in sorted(set(functions))
+                      '\n'.join('BRIDGE '+n+stack(n)
+                                for n in sorted(set(functions))
                                 if n not in ('decoder_open','decoder_read','decoder_seek','decoder_close'))+'\n')
     o = obj/'mac_bridge.o'
     run(*compiler, '-I', ROOT/'src/mac', '-c', bridge, '-o', o)
@@ -61,7 +97,7 @@ def build(out, release=False):
     for p in sorted((ROOT/'src/mac').glob('*.s')):
         if p.stem == 'bridge': continue
         o = obj / ('mac_' + p.stem + '.o')
-        run(*compiler, '-I', ROOT/'src/mac', '-c', p, '-o', o)
+        run(*compiler, '-I', ROOT/'src/mac', '-I', a64, '-c', p, '-o', o)
         if p.stem in ('cli','ui'): native[p.stem] = o
         else: objects.append(o)
     version_source = a64/'version.s'
@@ -72,7 +108,7 @@ def build(out, release=False):
     for kind, name in [('cli','lamp-cli'), ('ui','lamp')]:
         if kind not in native: continue
         tmp = out / (name+'.new')
-        libraries = ['-framework', 'AudioToolbox']
+        libraries = list(FRAMEWORKS)
         if kind == 'ui': libraries += ['-framework', 'AppKit']
         run(*compiler, '-o', tmp, *objects, native[kind], *libraries)
         if release: run('xcrun','strip','-x',tmp)

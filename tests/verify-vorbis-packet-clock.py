@@ -37,7 +37,7 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('--bin',type=Path,default=ROOT/('bin/mkv-clock-check' if WINDOWS else 'build/mkv-clock-check'));p.add_argument('--fixtures',type=Path);args=p.parse_args();out=args.bin.resolve();work=out/'vorbis-packet-clock';work.mkdir(parents=True,exist_ok=True)
  v,o,includes=vorbis_reference();names=('mdct','smallft','block','envelope','window','lsp','lpc','analysis','synthesis','psy','info','floor1','floor0','res0','mapping0','registry','codebook','sharedbook','lookup','bitrate')
  refs=compile_c(work/'reference',[v/f'lib/{n}.c' for n in names]+[o/f'src/{n}.c' for n in ['bitwise','framing']],defines=['_CRT_SECURE_NO_WARNINGS'],includes=includes,compile_only=True)
- shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack','-lm']
+ shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack','-lm']
  oracle=out/('vorbis-packet-clock-oracle'+('.exe' if WINDOWS else ''));compile_c(oracle,[ROOT/'tests/vorbis-packet-clock-oracle.c'],objects=[*objects,*refs],libraries=libraries,includes=includes)
  if args.fixtures:
   files=sorted(args.fixtures.resolve().glob('*.packets'))

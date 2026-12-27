@@ -16,7 +16,7 @@ def tag(kind,data,ms):return bytes([kind])+len(data).to_bytes(3,'big')+(ms&0xfff
 def flv(parts,extra=0):return b'FLV\1\4'+(9+extra).to_bytes(4,'big')+bytes(extra)+bytes(4)+b''.join(tag(*p) for p in parts)
 def main():
  p=argparse.ArgumentParser();p.add_argument('--bin',type=Path,default=ROOT/('bin/flv-gathered-check' if WINDOWS else 'build/flv-gathered-check'));p.add_argument('--fixtures',type=Path);p.add_argument('--probe',action='store_true');args=p.parse_args();out=args.bin.resolve();work=out/'flv-gathered';work.mkdir(parents=True,exist_ok=True);ext='.exe' if WINDOWS else '';cli=out/('lamp-cli'+ext)
- shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'];helpers={}
+ shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'];helpers={}
  for name,file in [('source','track-source-oracle.c'),('oracle','matroska-timing-oracle.c'),('guard','speex-flv-oracle.c'),('chain','chain-oracle.c'),('sparse','flv-clock-sparse-oracle.c')]:
   helpers[name]=out/('flv-gathered-'+name+ext);compile_c(helpers[name],[ROOT/'tests'/file],objects=objects,libraries=libraries)
  def source(data):

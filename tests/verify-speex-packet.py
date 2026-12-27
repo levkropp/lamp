@@ -10,12 +10,12 @@ import platform
 import subprocess
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from lamp_test import ROOT,WINDOWS,compile_c
+from lamp_test import MACOS,ROOT,WINDOWS,compile_c,native_object
 
 def main():
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--bin',type=Path,default=ROOT/('bin/speex-check' if WINDOWS else 'build/speex-check'));args=parser.parse_args();out=args.bin.resolve();out.mkdir(parents=True,exist_ok=True)
  spec=importlib.util.spec_from_file_location('speex_reference',ROOT/'tests/build-speex-reference.py');reference=importlib.util.module_from_spec(spec);spec.loader.exec_module(reference);source,includes,sources=reference.prepare()
- if WINDOWS:objects=[out/'obj'/f'{name}.obj' for name in ['speex_packet','speex_lsp']]
+ if WINDOWS or MACOS:objects=[native_object(out,name) for name in ['speex_packet','speex_lsp']]
  else:
   objects=[]
   for name in ['speex_packet','speex_lsp']:

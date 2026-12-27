@@ -2,10 +2,25 @@
 .include "mac.inc"
 .include "abi.inc"
 
+// The audio decoder, the video reader/parser and a clock reader may each run on
+// a different thread, so each has its own guarded private stack.
 FN _lamp_init
     ENTER
-    ADR x9, _lamp_stack_top
-    ldr x9, [x9]
+    ADR x0, _lamp_stack_top
+    bl make_stack
+    cbz w0, 1f
+    ADR x0, _lamp_video_stack_top
+    bl make_stack
+    cbz w0, 1f
+    ADR x0, _lamp_clock_stack_top
+    bl make_stack
+1:  LEAVE
+    ret
+
+make_stack:
+    ENTER
+    mov x20, x0
+    ldr x9, [x20]
     cbnz x9, 4f
     mov x0, #0
     mov x1, #0x1000000
@@ -23,8 +38,7 @@ FN _lamp_init
     cbnz w0, 2f
     mov x9, #0x1000000
     add x9, x19, x9
-    ADR x10, _lamp_stack_top
-    str x9, [x10]
+    str x9, [x20]
 4:
     mov w0, #1
     b 3f
@@ -37,7 +51,7 @@ FN _lamp_init
 
 // AAPCS integer arguments x0-x7 become RCX/RDX/R8/R9 and Windows stack args.
 // Translated SIMD registers do not alias AAPCS's saved d8-d15 (x87 does).
-.macro BRIDGE name
+.macro BRIDGE name, stack=_lamp_stack_top
 FN _\name
     ENTER 192
     stp q8, q9, [sp]
@@ -48,7 +62,7 @@ FN _\name
     stp x2, x3, [sp, #144]
     stp x4, x5, [sp, #160]
     stp x6, x7, [sp, #176]
-    ADR x9, _lamp_stack_top
+    ADR x9, \stack
     ldr x28, [x9]
     sub x28, x28, #64
     stp x4, x5, [x28, #32]
@@ -59,6 +73,17 @@ FN _\name
     mov x3, x0
     .ifc \name,op_celt_renormalize
     ins v2.s[0], v0.s[0]
+    .endif
+    // Trailing float arguments: Apple passes the first in s0; the decoder
+    // convention expects the fourth in XMM3 and a seventh on its stack.
+    .ifc \name,spx_noise_decode
+    ins v3.s[0], v0.s[0]
+    .endif
+    .ifc \name,spx_bw_lpc
+    ins v3.s[0], v0.s[0]
+    .endif
+    .ifc \name,spx_lsp_interpolate
+    str s0, [x28, #48]
     .endif
     .ifc \name,resample_open
     cbz x4, Lresample_native_none\@
@@ -196,6 +221,8 @@ FN _lamp_queue_navigate
 
 .data
 .p2align 3
-.globl _lamp_stack_top
+.globl _lamp_stack_top, _lamp_video_stack_top, _lamp_clock_stack_top
 _lamp_stack_top: .quad 0
+_lamp_video_stack_top: .quad 0
+_lamp_clock_stack_top: .quad 0
 native_resample_source: .quad 0

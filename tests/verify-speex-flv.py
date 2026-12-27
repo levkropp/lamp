@@ -102,7 +102,7 @@ def main():
     spec=importlib.util.spec_from_file_location('speex_reference',ROOT/'tests/build-speex-reference.py');ref=importlib.util.module_from_spec(spec);spec.loader.exec_module(ref);source,includes,sources=ref.prepare()
     reference=out/('speex-flv-reference'+suffix)
     compile_c(reference,[ROOT/'tests/speex-file-reference.c',*sources],defines=['FLOATING_POINT','EXPORT=','MAX_CHARS_PER_FRAME=16384'],includes=[*includes,ROOT/'tests'])
-    shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'}
+    shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'}
     objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared]
     libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
     seek=out/('speex-flv-seek'+suffix);chain=out/('speex-flv-chain'+suffix);guard=out/('speex-flv-guard'+suffix)

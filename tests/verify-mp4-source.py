@@ -4,7 +4,7 @@ import json
 import hashlib
 from pathlib import Path
 import subprocess
-from lamp_test import ROOT, WINDOWS, compile_c, out_dir
+from lamp_test import ROOT, WINDOWS, compile_c, native_object, out_dir
 from mp4_video_fixtures import classic
 
 
@@ -14,7 +14,7 @@ def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():
     out=out_dir();work=out/'mp4-source';work.mkdir(exist_ok=True);obj=out/'obj';ext='.obj' if WINDOWS else '.o'
     binary=work/('mp4-h264-source-oracle'+('.exe' if WINDOWS else ''))
-    objects=[obj/(n+ext) for n in ['video_mp4','video_mp4_h264','h264', 'platform' if WINDOWS else 'linux_platform']]
+    objects=[native_object(out,n) for n in ['video_mp4','video_mp4_h264','h264','platform']]
     compile_c(binary,[ROOT/'tests/mp4-h264-source-oracle.c'],objects=objects,libraries=list(obj.glob('*.lib')) if WINDOWS else [])
     folder=ROOT/'tests/generated/mp4-video';sources=sorted(folder.glob('*.mp4'));assert len(sources)==15
     probe=json.loads((folder/'main-b.probe.json').read_text());dump=probe['streams'][0]['extradata'];config=bytes.fromhex(''.join(line.split(':',1)[1].split('  ',1)[0].replace(' ','') for line in dump.splitlines() if ':' in line))

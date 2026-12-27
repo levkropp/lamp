@@ -10,11 +10,11 @@ import platform
 import subprocess
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from lamp_test import ROOT,WINDOWS,compile_c
+from lamp_test import MACOS,ROOT,WINDOWS,compile_c,native_object
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--bin',type=Path,default=ROOT/('bin/speex-check' if WINDOWS else 'build/speex-check'));args=p.parse_args();out=args.bin.resolve();out.mkdir(parents=True,exist_ok=True)
  spec=importlib.util.spec_from_file_location('speex_reference',ROOT/'tests/build-speex-reference.py');ref=importlib.util.module_from_spec(spec);spec.loader.exec_module(ref);source,includes,sources=ref.prepare();names=['ogg','speex','speex_packet','speex_lsp','speex_filters','speex_excitation','speex_nb','speex_qmf','speex_decoder','speex_stereo'];objects=[]
- if WINDOWS:objects=[out/'obj'/f'{name}.obj' for name in names]
+ if WINDOWS or MACOS:objects=[native_object(out,name) for name in names]
  else:
   for name in names:
    obj=out/(name+'.o');subprocess.run(['as','--64','-I',str(ROOT/'src'),'-o',str(obj),str(ROOT/'src'/f'{name}.s')],check=True);objects.append(obj)

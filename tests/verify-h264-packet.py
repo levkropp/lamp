@@ -8,7 +8,7 @@ import struct
 import subprocess
 from fractions import Fraction
 from pathlib import Path
-from lamp_test import ROOT,WINDOWS,compile_c
+from lamp_test import ROOT,WINDOWS,compile_c,native_object
 
 
 def run(args):
@@ -95,7 +95,7 @@ def main():
     p.add_argument('--controls',action='store_true')
     args=p.parse_args();out=args.bin.resolve();work=out/'h264-packet';work.mkdir(exist_ok=True);folder=args.fixtures.resolve();folder.mkdir(exist_ok=True,parents=True);obj=out/'obj'
     oracle=work/('h264-packet-oracle'+('.exe' if WINDOWS else ''))
-    objects=[obj/('h264.obj' if WINDOWS else 'h264.o'),obj/('platform.obj' if WINDOWS else 'linux_platform.o')]
+    objects=[obj/('h264.obj' if WINDOWS else 'h264.o'),native_object(out,'platform')]
     if WINDOWS:objects.append(obj/'video.obj')
     compile_c(oracle,[ROOT/'tests/h264-packet-oracle.c'],objects=objects,libraries=list(obj.glob('*.lib')) if WINDOWS else [])
     if args.generate:

@@ -9,7 +9,7 @@ import shutil
 import struct
 import subprocess
 from pathlib import Path
-from lamp_test import ROOT, WINDOWS, compile_c
+from lamp_test import ROOT, WINDOWS, compile_c, native_object
 from h264_reference_fixtures import cases, rewrite_flat_marking, rewrite_flat_intra
 from h264_file_fixtures import Writer, annex, units, poc_zero
 
@@ -43,7 +43,7 @@ def main():
     work = out/'h264-reference'; work.mkdir(exist_ok=True)
     suffix = '.exe' if WINDOWS else ''; obj = out/'obj'
     oracle = work/('h264-file-oracle'+suffix)
-    compile_c(oracle, [ROOT/'tests/h264-file-oracle.c'], objects=[obj/('h264.obj' if WINDOWS else 'h264.o'), obj/('platform.obj' if WINDOWS else 'linux_platform.o')],
+    compile_c(oracle, [ROOT/'tests/h264-file-oracle.c'], objects=[obj/('h264.obj' if WINDOWS else 'h264.o'), native_object(out,'platform')],
               libraries=list(obj.glob('*.lib')) if WINDOWS else [])
     syntax = []
     for name, data, expected in cases():

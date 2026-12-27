@@ -3,10 +3,11 @@
 import argparse,hashlib,json,platform,subprocess,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from lamp_test import ROOT,WINDOWS,compile_c
+from lamp_test import MACOS,MacVariant,ROOT,WINDOWS,compile_c
 def main():
  p=argparse.ArgumentParser();p.add_argument('--bin',type=Path,default=ROOT/('bin/mkv-timing-check' if WINDOWS else 'build/mkv-timing-check'));args=p.parse_args();out=args.bin.resolve();suffix='.exe' if WINDOWS else '';objects=[out/'obj'/('track_cuts.obj' if WINDOWS else 'track_cuts.o'),out/('track-cuts-probe.obj' if WINDOWS else 'track-cuts-probe.o')]
- if not WINDOWS:subprocess.run(['as','--64','-I',str(ROOT/'src'),'-o',str(objects[1]),str(ROOT/'tests/track-cuts-probe.s')],check=True)
+ if MACOS:objects[1]=MacVariant(out,ROOT/'tests/track-cuts-probe.s')
+ elif not WINDOWS:subprocess.run(['as','--64','-I',str(ROOT/'src'),'-o',str(objects[1]),str(ROOT/'tests/track-cuts-probe.s')],check=True)
  elif not objects[1].exists():raise RuntimeError('Assemble tests/track-cuts-probe.s into the output directory first')
  oracle=out/('track-cuts-oracle'+suffix);compile_c(oracle,[ROOT/'tests/track-cuts-oracle.c'],objects=objects,libraries=[] if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'])
  result=subprocess.run([str(oracle)],capture_output=True,text=True,timeout=120,**({'creationflags':subprocess.CREATE_NO_WINDOW} if WINDOWS else {}))

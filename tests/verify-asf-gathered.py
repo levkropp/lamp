@@ -40,7 +40,7 @@ def mux(fmt,parts,times,*,preroll=3100,offset100=0,fragmented=False,compressed=F
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--bin',type=Path,default=ROOT/('bin/asf-gathered-check' if WINDOWS else 'build/asf-gathered-check'));p.add_argument('--fixtures',type=Path);p.add_argument('--probe',action='store_true');args=p.parse_args();out=args.bin.resolve();work=out/'asf-gathered';work.mkdir(parents=True,exist_ok=True);ext='.exe' if WINDOWS else '';cli=out/('lamp-cli'+ext)
- shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'];helpers={}
+ shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'];helpers={}
  for name,file in [('oracle','matroska-timing-oracle.c'),('source','track-source-oracle.c'),('chain','chain-oracle.c'),('guard','asf-gathered-oracle.c'),('sparse','flv-clock-sparse-oracle.c'),('reopen','asf-gathered-reopen-oracle.c')]:
   helpers[name]=out/('asf-gathered-'+name+ext);compile_c(helpers[name],[ROOT/'tests'/file],objects=objects,libraries=libraries)
  def decode(path):

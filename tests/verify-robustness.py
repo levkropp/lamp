@@ -34,6 +34,8 @@ try:
     import resource                  # Linux: the address-space limit
 except ImportError:
     resource = None
+if sys.platform == 'darwin':
+    resource = None                  # RLIMIT_AS cannot be lowered there; reports say so
 
 NOISE = ['-f', 'lavfi', '-i', 'anoisesrc=r=44100:d=1.2:seed=9:a=0.3', '-ac', '2']
 MONO = ['-f', 'lavfi', '-i', 'anoisesrc=r=22050:d=1.2:seed=10:a=0.3', '-ac', '1']

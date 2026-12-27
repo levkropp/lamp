@@ -10,7 +10,7 @@ import platform
 import subprocess
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from lamp_test import ROOT,WINDOWS,compile_c
+from lamp_test import MACOS,ROOT,WINDOWS,compile_c,native_object
 
 def main():
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--bin',type=Path,default=ROOT/('bin/speex-check' if WINDOWS else 'build/speex-check'));args=parser.parse_args();out=args.bin.resolve();out.mkdir(parents=True,exist_ok=True)
@@ -31,7 +31,7 @@ void highpass(const float*a,float*b,int n,int id,float*m){test_speex_highpass(sp
  for name,(symbols,body) in wrappers.items():
   path=out/('reference-'+name+'.c');path.write_text('#include "speex-filter-test.h"\n'+''.join(f'#define {s} spxref_{s}\n' for s in symbols)+'#include '+json.dumps((source/'libspeex'/f'{name}.c').as_posix())+'\n'+''.join(f'#undef {s}\n' for s in symbols)+body,encoding='utf-8',newline='\n')
   sources=[path if p.name==name+'.c' else p for p in sources]
- if WINDOWS:objects=[out/'obj/speex_filters.obj']
+ if WINDOWS or MACOS:objects=[native_object(out,'speex_filters')]
  else:
   obj=out/'speex_filters.o';subprocess.run(['as','--64','-I',str(ROOT/'src'),'-o',str(obj),str(ROOT/'src/speex_filters.s')],check=True);objects=[obj]
  oracle=out/('speex-filter-oracle.exe' if WINDOWS else 'speex-filter-oracle')

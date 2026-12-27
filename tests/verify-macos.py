@@ -24,6 +24,7 @@ import tarfile
 import termios
 import time
 import wave
+from lamp_test import MAC_FRAMEWORKS
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/macos'
@@ -47,7 +48,7 @@ def library():
     objects = [p for p in (OUT/'obj').glob('*.o') if p.name not in ('mac_cli.o','mac_ui.o')]
     path = OUT/'liblamp-test.dylib'
     run(['xcrun','clang','-arch','arm64','-mmacosx-version-min=12.0','-dynamiclib',
-         '-o',path,*objects,'-framework','AudioToolbox'])
+         '-o',path,*objects,*MAC_FRAMEWORKS])
     return path
 
 

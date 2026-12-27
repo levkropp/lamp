@@ -28,7 +28,7 @@ def mux(packets,times,config=None,foreign=False,extra=0):
 def nearest(n,d):return (n+d//2)//d if n>=0 else -((-n+d//2)//d)
 def main():
  p=argparse.ArgumentParser();p.add_argument('--bin',type=Path,default=ROOT/('bin/flv-clock-check' if WINDOWS else 'build/flv-clock-check'));p.add_argument('--fixtures',type=Path);p.add_argument('--probe',action='store_true');args=p.parse_args();out=args.bin.resolve();work=out/'flv-clock';work.mkdir(parents=True,exist_ok=True);ext='.exe' if WINDOWS else '';cli=out/('lamp-cli'+ext)
- shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
+ shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
  helpers={}
  for name,file in [('source','track-source-oracle.c'),('oracle','matroska-timing-oracle.c'),('chain','chain-oracle.c'),('guard','speex-flv-oracle.c'),('sparse','flv-clock-sparse-oracle.c')]:
   helpers[name]=out/('flv-clock-'+name+ext);compile_c(helpers[name],[ROOT/'tests'/file],objects=objects,libraries=libraries)

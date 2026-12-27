@@ -2,8 +2,8 @@
 import argparse,hashlib,json,os,shutil,subprocess,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from lamp_test import ROOT as root,compile_c,WINDOWS
-parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--bin',type=Path,default=root/('bin/flv-gathered-check' if WINDOWS else 'build/flv-gathered-check'));args=parser.parse_args();out=args.bin.resolve();work=out/'controls';work.mkdir(exist_ok=True);ext='.exe' if WINDOWS else '';objects=list((out/'obj').glob('*.obj' if WINDOWS else '*.o'));shared={x.stem for x in (root/'src').glob('*.s')}|{'platform','linux_platform'};objects=[x for x in objects if x.stem in shared];libs=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
+from lamp_test import MACOS,MacVariant,ROOT as root,compile_c,WINDOWS
+parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--bin',type=Path,default=root/('bin/flv-gathered-check' if WINDOWS else 'build/flv-gathered-check'));args=parser.parse_args();out=args.bin.resolve();work=out/'controls';work.mkdir(exist_ok=True);ext='.exe' if WINDOWS else '';objects=list((out/'obj').glob('*.obj' if WINDOWS else '*.o'));shared={x.stem for x in (root/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[x for x in objects if x.stem in shared];libs=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
 def assemble(name,text):
  source=work/(name+'.s');source.write_text(text,encoding='utf-8');obj=work/(name+('.obj' if WINDOWS else '.o'))
  native=shutil.which('llvm-mc') if WINDOWS else None
@@ -12,6 +12,7 @@ def assemble(name,text):
   def wsl(p):return '/mnt/'+p.drive[0].lower()+str(p)[2:].replace('\\','/')
   llvm=root/'build/toolchain/root/usr/lib/llvm-18/bin/llvm-mc';env=root/'build/toolchain/root/usr/lib/x86_64-linux-gnu'
   subprocess.run(['wsl','-d','Ubuntu','--','env','LD_LIBRARY_PATH='+wsl(env),wsl(llvm),'-triple=x86_64-pc-windows-msvc','-filetype=obj','-defsym=WINDOWS=1','-I',wsl(root/'src'),wsl(source),'-o',wsl(obj)],check=True)
+ elif MACOS:return MacVariant(work,source)
  else:subprocess.run(['as','--64','-I',root/'src','-o',obj,source],check=True)
  return obj
 mp=(root/'src/mp3.s').read_text();tk=(root/'src/track.s').read_text()

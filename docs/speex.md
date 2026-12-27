@@ -10,7 +10,8 @@ The assembly decoder matches the BSD Speex 1.2.1 float reference. Speex
 participates in Ogg track selection, chained links, queue playback and
 output resampling. Windows and Linux decoding/seeking are verified;
 Windows also has muted native WASAPI lifecycle checks. Apple Silicon
-translation/assembly passes, with native Mac execution still unverified.
+builds pass the same component and container suites natively
+([Mac guide](macos.md)); the older per-component notes below predate that run.
 The published v0.3.0 download predates this support.
 
 The following sections retain the individual component contracts and

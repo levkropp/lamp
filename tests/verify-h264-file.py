@@ -7,7 +7,7 @@ import platform
 import shutil
 import subprocess
 from pathlib import Path
-from lamp_test import ROOT, WINDOWS, compile_c
+from lamp_test import ROOT, WINDOWS, compile_c, native_object
 from h264_file_fixtures import generate
 
 
@@ -72,7 +72,7 @@ def main():
     obj = out/'obj'; ext = '.exe' if WINDOWS else ''
     binary = work/('h264-file-oracle'+ext)
     compile_c(binary, [ROOT/'tests/h264-file-oracle.c'],
-              objects=[obj/('h264.obj' if WINDOWS else 'h264.o'), obj/('platform.obj' if WINDOWS else 'linux_platform.o')],
+              objects=[obj/('h264.obj' if WINDOWS else 'h264.o'), native_object(out,'platform')],
               libraries=list(obj.glob('*.lib')) if WINDOWS else ['-no-pie', '-Wl,-z,noexecstack'])
     checks = []; actual_images = actual_bytes = 0
     cli = out/('lamp-cli'+ext)

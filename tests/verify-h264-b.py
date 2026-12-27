@@ -9,7 +9,7 @@ import shutil
 import struct
 import subprocess
 from pathlib import Path
-from lamp_test import ROOT, WINDOWS, compile_c
+from lamp_test import ROOT, WINDOWS, compile_c, native_object
 from h264_b_fixtures import cases
 from h264_b_transforms import explicit_b
 
@@ -69,7 +69,7 @@ def main():
     args=p.parse_args();out=args.bin.resolve();obj=out/'obj';work=out/'h264-b';work.mkdir(exist_ok=True)
     folder=args.fixtures.resolve();folder.mkdir(parents=True,exist_ok=True)
     oracle=work/('h264-file-oracle'+('.exe' if WINDOWS else ''))
-    compile_c(oracle,[ROOT/'tests/h264-file-oracle.c'],objects=[obj/('h264.obj' if WINDOWS else 'h264.o'),obj/('platform.obj' if WINDOWS else 'linux_platform.o')],libraries=list(obj.glob('*.lib')) if WINDOWS else [])
+    compile_c(oracle,[ROOT/'tests/h264-file-oracle.c'],objects=[obj/('h264.obj' if WINDOWS else 'h264.o'),native_object(out,'platform')],libraries=list(obj.glob('*.lib')) if WINDOWS else [])
     syntax=[]
     for name,data,accepted,order in cases():
         source=work/(name+'.synthetic');source.write_bytes(data);packet=work/(name+'.wv')

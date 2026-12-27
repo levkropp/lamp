@@ -106,7 +106,7 @@ def main():
         bad('payload',frames=[b'\x48']);bad('control-only',frames=[b'\x7f'])
     (work/'fixtures.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8');(work/'ffmpeg-version.txt').write_text(version+'\n',encoding='utf-8')
     ref=module('speex_reference',ROOT/'tests/build-speex-reference.py');_,includes,sources=ref.prepare();reference=out/('speex-matroska-reference'+suffix);compile_c(reference,[ROOT/'tests/speex-file-reference.c',*sources],defines=['FLOATING_POINT','EXPORT=','MAX_CHARS_PER_FRAME=16384'],includes=[*includes,ROOT/'tests'])
-    shared={p.stem for p in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'};objects=[p for p in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if p.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
+    shared={p.stem for p in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[p for p in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if p.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
     seek=out/('speex-matroska-seek'+suffix);chain=out/('speex-matroska-chain'+suffix);guard=out/('speex-matroska-guard'+suffix);catalog=out/('speex-matroska-catalog'+suffix)
     for target,file in [(seek,'seek-oracle.c'),(chain,'chain-oracle.c'),(guard,'speex-matroska-oracle.c'),(catalog,'track-catalog-oracle.c')]:compile_c(target,[ROOT/'tests'/file],objects=objects,libraries=libraries)
     checks=[]

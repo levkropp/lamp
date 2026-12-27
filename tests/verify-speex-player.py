@@ -36,7 +36,7 @@ def main():
  ffversion=(fixture_source/'ffmpeg-version.txt').read_text().strip() if fixture_source else run(['ffmpeg','-version']).splitlines()[0];(work/'ffmpeg-version.txt').write_text(ffversion+'\n',encoding='utf-8')
  spec=importlib.util.spec_from_file_location('speex_reference',ROOT/'tests/build-speex-reference.py');ref=importlib.util.module_from_spec(spec);spec.loader.exec_module(ref);source,includes,sources=ref.prepare();reference=out/('speex-file-reference'+suffix);compile_c(reference,[ROOT/'tests/speex-file-reference.c',*sources],defines=['FLOATING_POINT','EXPORT=','MAX_CHARS_PER_FRAME=16384'],includes=[*includes,ROOT/'tests'])
  skip={'player','ui','linux_cli','engine-probe','ui-preview','ui-list','ui-driver'}
- shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'}
+ shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'}
  objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared and x.stem not in skip];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
  chain=out/('speex-chain-oracle'+suffix);compile_c(chain,[ROOT/'tests/chain-oracle.c'],objects=objects,libraries=libraries)
  checks=[];fixtures=[]

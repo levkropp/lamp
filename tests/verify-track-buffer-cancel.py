@@ -2,8 +2,8 @@
 import argparse,hashlib,json,os,shutil,struct,subprocess,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from lamp_test import ROOT,WINDOWS,compile_c
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--bin',type=Path,default=ROOT/('bin/asf-gathered-check' if WINDOWS else 'build/asf-gathered-check'));args=p.parse_args();out=args.bin.resolve();work=out/'buffer-cancel-controls';work.mkdir(exist_ok=True);ext='.exe' if WINDOWS else '';shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'};objects=[x for x in (out/'obj').glob('*.obj' if WINDOWS else '*.o') if x.stem in shared];libs=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
+from lamp_test import MACOS,MacVariant,ROOT,WINDOWS,compile_c
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--bin',type=Path,default=ROOT/('bin/asf-gathered-check' if WINDOWS else 'build/asf-gathered-check'));args=p.parse_args();out=args.bin.resolve();work=out/'buffer-cancel-controls';work.mkdir(exist_ok=True);ext='.exe' if WINDOWS else '';shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[x for x in (out/'obj').glob('*.obj' if WINDOWS else '*.o') if x.stem in shared];libs=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack']
 text=(ROOT/'src/track.s').read_text();copy='    mov eax, [rip + track_used]\n    cmp eax, [rip + track_available]\n    jb .Ltk_read_copy\n';anchor='    # Cancellation also stops already decoded PCM, before copying it out.\n';point='.Ltk_read_not_cancelled:\n'+copy
 assert text.count(point)==text.count(anchor)==1;legacy=text.replace(point,'.Ltk_read_not_cancelled:\n').replace(anchor,copy+'    # Test-only previous behavior: check cancellation after buffered PCM.\n');source=work/'track-previous-buffer-cancel.s';source.write_bytes(legacy.encode());obj=source.with_suffix('.obj' if WINDOWS else '.o')
 native=shutil.which('llvm-mc') if WINDOWS else None
@@ -12,6 +12,7 @@ elif WINDOWS:
  def wsl(path):return '/mnt/'+path.drive[0].lower()+str(path)[2:].replace('\\','/')
  llvm=ROOT/'build/toolchain/root/usr/lib/llvm-18/bin/llvm-mc';lib=ROOT/'build/toolchain/root/usr/lib/x86_64-linux-gnu'
  subprocess.run(['wsl','-d','Ubuntu','--','env','LD_LIBRARY_PATH='+wsl(lib),wsl(llvm),'-triple=x86_64-pc-windows-msvc','-filetype=obj','-defsym=WINDOWS=1','-I',wsl(ROOT/'src'),wsl(source),'-o',wsl(obj)],check=True)
+elif MACOS:obj=MacVariant(work,source)
 else:subprocess.run(['as','--64','-I',ROOT/'src','-o',obj,source],check=True)
 executables={}
 for name in ['current','previous']:

@@ -14,7 +14,7 @@ import subprocess
 import sys
 from fractions import Fraction
 
-from lamp_test import ROOT, WINDOWS, compile_c, out_dir
+from lamp_test import ROOT, WINDOWS, compile_c, native_object, out_dir
 from mp4_video_fixtures import cases, rejects, classic, replace_field, be, box, tracks_case
 
 
@@ -48,7 +48,7 @@ def main():
     assembly = out / ('obj/video_mp4' + suffix)
     oracle = work / ('mp4-video-oracle' + ('.exe' if WINDOWS else ''))
     memory = work / ('mp4-video-memory' + ('.exe' if WINDOWS else ''))
-    platform = out / ('obj/platform.obj' if WINDOWS else 'obj/linux_platform.o')
+    platform = native_object(out, 'platform')
     libraries = list((out / 'obj').glob('*.lib')) if WINDOWS else []
     compile_c(oracle, [ROOT/'tests/mp4-video-oracle.c'], objects=[assembly, platform], libraries=libraries)
     compile_c(memory, [ROOT/'tests/mp4-video-oracle.c'], objects=[assembly], defines=['LAMP_MEMORY_ORACLE'])

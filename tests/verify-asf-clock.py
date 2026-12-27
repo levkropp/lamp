@@ -35,7 +35,7 @@ def mux(packets,times,config,rate,ch,layout='plain',preroll=0,offset=0,delta=0):
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--bin',type=Path,default=ROOT/('bin/asf-clock-check' if WINDOWS else 'build/asf-clock-check'));p.add_argument('--fixtures',type=Path);p.add_argument('--probe',action='store_true');args=p.parse_args();out=args.bin.resolve();work=out/'asf-clock';work.mkdir(parents=True,exist_ok=True);ext='.exe' if WINDOWS else '';cli=out/('lamp-cli'+ext)
- shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'];helpers={}
+ shared={x.stem for x in (ROOT/'src').glob('*.s')}|{'platform','linux_platform','mac_platform'};objects=[x for x in sorted((out/'obj').glob('*.obj' if WINDOWS else '*.o')) if x.stem in shared];libraries=list((out/'obj').glob('*.lib')) if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'];helpers={}
  for name,file in [('source','track-source-oracle.c'),('oracle','matroska-timing-oracle.c'),('chain','chain-oracle.c'),('guard','asf-clock-oracle.c'),('sparse','flv-clock-sparse-oracle.c'),('compressed','asf-compressed-clock-oracle.c')]:
   helpers[name]=out/('asf-clock-'+name+ext);compile_c(helpers[name],[ROOT/'tests'/file],objects=objects,libraries=libraries)
  def source(path):

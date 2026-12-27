@@ -3,11 +3,12 @@
 import argparse,hashlib,json,platform,subprocess,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from lamp_test import ROOT,WINDOWS,compile_c
+from lamp_test import MACOS,MacVariant,ROOT,WINDOWS,compile_c
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--bin',type=Path,default=ROOT/('bin/mkv-clock-check' if WINDOWS else 'build/mkv-clock-check'));args=p.parse_args();out=args.bin.resolve();suffix='.exe' if WINDOWS else '';obj=out/('track-time-probe.obj' if WINDOWS else 'track-time-probe.o')
- if not WINDOWS:subprocess.run(['as','--64','-I',str(ROOT/'src'),'-o',str(obj),str(ROOT/'tests/track-time-probe.s')],check=True)
+ if MACOS:obj=MacVariant(out,ROOT/'tests/track-time-probe.s')
+ elif not WINDOWS:subprocess.run(['as','--64','-I',str(ROOT/'src'),'-o',str(obj),str(ROOT/'tests/track-time-probe.s')],check=True)
  elif not obj.exists():raise RuntimeError('Assemble tests/track-time-probe.s into the output directory first')
  oracle=out/('track-time-oracle'+suffix);compile_c(oracle,[ROOT/'tests/track-time-oracle.c'],objects=[out/'obj'/('track_time.obj' if WINDOWS else 'track_time.o'),obj],libraries=[] if WINDOWS else ['-no-pie','-Wl,-z,noexecstack'])
  result=subprocess.run([str(oracle)],capture_output=True,text=True,timeout=120,**({'creationflags':subprocess.CREATE_NO_WINDOW} if WINDOWS else {}))
