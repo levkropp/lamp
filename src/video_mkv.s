@@ -26,6 +26,10 @@
 .equ VK_DEFAULT, 1648
 .equ VK_TURN, 1652
 .equ VK_FLAT, 1656              # 0 while the projection is a plain rectangle
+.equ VK_LEAST, 1660             # least CodecPrivate bytes, or 255 to ignore it
+.equ VK_PRIMARIES, 1664
+.equ VK_TRANSFER, 1668
+.equ VK_MATRIX, 1672
 .equ VK_SEEN_INFO, 1
 .equ VK_SEEN_SCALE, 2
 .equ VK_SEEN_TRACKS, 4
@@ -50,6 +54,10 @@
 .equ VK_ID_TRACK_SCALE, 0x23314f
 .equ VK_ID_ENCODINGS, 0x6d80
 .equ VK_ID_VIDEO, 0xe0
+.equ VK_ID_COLOUR, 0x55b0
+.equ VK_ID_MATRIX, 0x55b1
+.equ VK_ID_TRANSFER, 0x55ba
+.equ VK_ID_PRIMARIES, 0x55bb
 .equ VK_ID_PROJECTION, 0x7670
 .equ VK_ID_PROJECTION_TYPE, 0x7671
 .equ VK_ID_YAW, 0x7673
@@ -70,10 +78,22 @@
 
 RODATA
 vk_matroska: .ascii "matroska"
-vk_avc: .ascii "V_MPEG4/ISO/AVC"
-vk_hevc: .ascii "V_MPEGH/ISO/HEVC"
-.equ VK_AVC_BYTES, 15
-.equ VK_HEVC_BYTES, 16
+# CodecIDs: length, codec, VM_ACCEPT bit, least CodecPrivate bytes (255: it is
+# optional and has another form than the MP4 box, so leave it), text.
+vk_codecs:
+    .byte 15, VM_AVC, 0, 7
+    .ascii "V_MPEG4/ISO/AVC"
+    .byte 0
+    .byte 16, VM_HEVC, VM_ACCEPT_HEVC, 7
+    .ascii "V_MPEGH/ISO/HEVC"
+    .byte 5, VM_VP9, VM_ACCEPT_VP9, 255
+    .ascii "V_VP9"
+    .zero 11
+    .byte 5, VM_AV1, VM_ACCEPT_AV1, 4
+    .ascii "V_AV1"
+    .zero 11
+.equ VK_CODEC_BYTES, 20
+.equ VK_CODECS, 4
 .p2align 3
 vk_turns:                              # roll as big-endian float, clockwise turn
     .long 0x0000b442,270, 0x0000b4c2,90, 0x00003443,180, 0x000034c3,180, 0,0
@@ -423,7 +443,56 @@ LOCALFN vk_projection
     ret
 ENDFN vk_projection
 
-# RCX=ctx,RDX=Video payload,R8=end ->1/0. Only its Projection matters here.
+# RCX=ctx,RDX=Colour payload,R8=end ->1/0. Keeps three CICP code points.
+LOCALFN vk_colour
+    push rbx
+    push rsi
+    push rdi
+    sub rsp, 32
+    mov rbx, rcx
+    mov rsi, rdx
+    mov rdi, r8
+.Lvk_colour_next:
+    cmp rsi, rdi
+    jae .Lvk_colour_ok
+    mov rcx, rbx
+    mov rdx, rsi
+    mov r8, rdi
+    call vk_child
+    test eax, eax
+    jz .Lvk_colour_return
+    mov rsi, r8
+    mov r11d, VK_PRIMARIES
+    cmp eax, VK_ID_PRIMARIES
+    je .Lvk_colour_value
+    mov r11d, VK_TRANSFER
+    cmp eax, VK_ID_TRANSFER
+    je .Lvk_colour_value
+    mov r11d, VK_MATRIX
+    cmp eax, VK_ID_MATRIX
+    jne .Lvk_colour_next
+.Lvk_colour_value:
+    call vk_uint
+    cmp dword ptr [rbx+VM_ERROR], 0
+    jne .Lvk_colour_zero
+    cmp rax, 255                       # no such code point
+    ja .Lvk_colour_next
+    mov [rbx+r11], eax
+    jmp .Lvk_colour_next
+.Lvk_colour_ok:
+    mov eax, 1
+    jmp .Lvk_colour_return
+.Lvk_colour_zero:
+    xor eax, eax
+.Lvk_colour_return:
+    add rsp, 32
+    pop rdi
+    pop rsi
+    pop rbx
+    ret
+ENDFN vk_colour
+
+# RCX=ctx,RDX=Video payload,R8=end ->1/0. Projection and Colour matter here.
 LOCALFN vk_video
     push rbx
     push rsi
@@ -442,9 +511,16 @@ LOCALFN vk_video
     test eax, eax
     jz .Lvk_video_return
     mov rsi, r8
+    cmp eax, VK_ID_COLOUR
+    je .Lvk_video_colour
     cmp eax, VK_ID_PROJECTION
     jne .Lvk_video_next
     call vk_projection
+    test eax, eax
+    jnz .Lvk_video_next
+    jmp .Lvk_video_return
+.Lvk_video_colour:
+    call vk_colour
     test eax, eax
     jnz .Lvk_video_next
     jmp .Lvk_video_return
@@ -478,6 +554,9 @@ LOCALFN vk_track
     mov [rbx+VK_CODEC], eax
     mov [rbx+VK_TURN], eax
     mov [rbx+VK_FLAT], eax
+    mov [rbx+VK_PRIMARIES], eax
+    mov [rbx+VK_TRANSFER], eax
+    mov [rbx+VK_MATRIX], eax
     mov [rbx+VK_UNSUPPORTED], eax
     mov dword ptr [rbx+VK_ENABLED], 1
     mov dword ptr [rbx+VK_DEFAULT], 1
@@ -553,24 +632,35 @@ LOCALFN vk_track
     jmp .Lvk_track_codec
 .Lvk_track_codec_compare:
     sub r8, rdx
-    lea r9, [rip+vk_avc]
-    mov r10d, VM_AVC
-    cmp r8, VK_AVC_BYTES
-    je .Lvk_track_codec_text
-    lea r9, [rip+vk_hevc]
-    mov r10d, VM_HEVC
-    cmp r8, VK_HEVC_BYTES
-    jne .Lvk_track_next
-    test dword ptr [rbx+VM_ACCEPT], VM_ACCEPT_HEVC
-    jz .Lvk_track_next
-.Lvk_track_codec_text:                 # first and last eight bytes overlap
-    mov rax, [rdx]
-    cmp rax, [r9]
-    jne .Lvk_track_next
-    mov rax, [rdx+r8-8]
-    cmp rax, [r9+r8-8]
-    jne .Lvk_track_next
-    mov [rbx+VK_CODEC], r10d
+    lea r9, [rip+vk_codecs]
+    mov r10d, VK_CODECS
+.Lvk_track_codec_entry:
+    movzx eax, byte ptr [r9]
+    cmp r8, rax
+    jne .Lvk_track_codec_next
+    movzx eax, byte ptr [r9+2]
+    test eax, eax
+    jz .Lvk_track_codec_text
+    test eax, [rbx+VM_ACCEPT]
+    jz .Lvk_track_codec_next
+.Lvk_track_codec_text:
+    xor ecx, ecx
+.Lvk_track_codec_byte:
+    mov al, [rdx+rcx]
+    cmp al, [r9+rcx+4]
+    jne .Lvk_track_codec_next
+    inc ecx
+    cmp rcx, r8
+    jb .Lvk_track_codec_byte
+    movzx eax, byte ptr [r9+1]
+    mov [rbx+VK_CODEC], eax
+    movzx eax, byte ptr [r9+3]
+    mov [rbx+VK_LEAST], eax
+    jmp .Lvk_track_next
+.Lvk_track_codec_next:
+    add r9, VK_CODEC_BYTES
+    dec r10d
+    jnz .Lvk_track_codec_entry
     jmp .Lvk_track_next
 .Lvk_track_scale:                      # only the ordinary 1.0 clock
     sub r8, rdx
@@ -599,9 +689,17 @@ LOCALFN vk_track
     jne .Lvk_track_supported
     cmp qword ptr [rbx+VK_NUMBER], 0
     je .Lvk_track_supported
+    cmp dword ptr [rbx+VK_LEAST], 255
+    jne .Lvk_track_private_size
+    xor edx, edx
+    mov [rbx+VK_PRIVATE], rdx
+    mov eax, 1
+    jmp .Lvk_track_supported
+.Lvk_track_private_size:
     mov rdx, [rbx+VK_PRIVATE_END]
     sub rdx, [rbx+VK_PRIVATE]
-    cmp rdx, 7
+    mov ecx, [rbx+VK_LEAST]
+    cmp rdx, rcx
     jb .Lvk_track_supported
     cmp rdx, VK_MAX_CONFIG
     ja .Lvk_track_supported
@@ -637,6 +735,12 @@ LOCALFN vk_track
     mov eax, [rbx+VK_TURN]
 .Lvk_track_turned:
     mov [rbx+VM_ROTATION], eax
+    mov eax, [rbx+VK_PRIMARIES]
+    mov [rbx+VM_PRIMARIES], eax
+    mov eax, [rbx+VK_TRANSFER]
+    mov [rbx+VM_TRANSFER], eax
+    mov eax, [rbx+VK_MATRIX]
+    mov [rbx+VM_MATRIX], eax
     mov eax, [rbx+VK_DEFAULT]
     mov [rbx+VK_CHOSEN_DEFAULT], eax
     mov rax, [rbx+VK_NUMBER]
@@ -1169,7 +1273,7 @@ FN video_mkv_open
     test r13, r13
     jz .Lvk_open_input
     mov eax, [r13+4]
-    test eax, ~VM_ACCEPT_HEVC
+    test eax, ~VM_ACCEPT_ALL
     jnz .Lvk_open_bad
     mov [rbx+VM_ACCEPT], eax
     mov eax, [r13]

@@ -294,7 +294,28 @@ def hevc_cases():
     yield 'hevc-then-avc-legacy', data, 0, 0, (2, 1, second)
     yield 'hevc-then-avc-second', data, 2, 2, (2, 1, second)
     yield 'hevc-disabled', *(tracks_case(hevc(enabled=False))[0], 0, 2), (2, 1, tracks_case(hevc(enabled=False))[2])
+    for name, codec, number, bit, box_, least in [('vp9', 'vp09', 3, 4, 'vpcC', 12), ('av1', 'av01', 4, 8, 'av1C', 4)]:
+        entry = dict(codec=codec, configbox=box_, config=bytes([0x81])+bytes(least-1))
+        data, packets = classic(**entry)
+        yield name, data, 0, bit, (1, number, packets)
+        yield name+'-all', data, 0, 14, (1, number, packets)
+        yield name+'-not-accepted', data, 0, 14-bit, None
+        yield name+'-legacy', data, 1, 0, None
+        data, first, second = tracks_case(entry)
+        yield name+'-then-avc', data, 0, 0, (2, 1, second)
+    yield 'vp8-only', classic(codec='vp08', configbox='vpcC', config=bytes(12))[0], 0, 14, None
     yield 'dolby-only', classic(**{**hevc(), 'codec': 'dvh1'})[0], 0, 2, None
+
+
+def color_cases():
+    """(name, file, CICP code points) from the sample entry's colr box."""
+    code = lambda *v: struct.pack('>HHH', *v)
+    for name, body, wanted in [('nclx', b'nclx'+code(9, 16, 9)+b'\x80', [9, 16, 9]), ('nclc', b'nclc'+code(1, 13, 6), [1, 13, 6]),
+                               ('icc', b'prof'+bytes(40), [0, 0, 0]), ('short', b'nclx'+code(9, 16, 9)[:5], [0, 0, 0])]:
+        yield 'color-'+name, classic(extensions=box('colr', body))[0], wanted
+    yield 'color-none', classic()[0], [0, 0, 0]
+    unsupported = tracks_case(dict(codec='xxxx', extensions=box('colr', b'nclx'+code(9, 16, 9)+b'\0')))[0]
+    yield 'color-other-track', unsupported, [0, 0, 0]
 
 
 def rejects():
@@ -331,6 +352,7 @@ def rejects():
                          ('trailing-empty', dict(edits=[(1, 0, 1), (1, -1, 1)]))]:
         yield name, classic(**kwargs)[0], 2
     yield 'config-overcap', classic(config=bytes(8208))[0], 3
+    yield 'config-short', classic(config=bytes(6))[0], 1
     yield 'alias-external', classic(alias=True, external=True)[0], 2
     yield 'terminator-nonzero', classic(extensions=be(5))[0], 1
     yield 'terminator-short', classic(extensions=bytes(3))[0], 1

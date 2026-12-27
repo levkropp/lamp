@@ -4,9 +4,9 @@
   "machine": "arm64",
   "reference": "ffmpeg version 9.0.1 Copyright (c) 2000-2026 the FFmpeg developers",
   "scope": "Shared assembly demuxing/parsing with VideoToolbox decoding: CPU-visible NV12/P010, metadata and ownership. No window, audio clock, latency or power measurement.",
-  "files": 135,
-  "frames": 7754,
-  "image_bytes": 1067693550,
+  "files": 163,
+  "frames": 9104,
+  "image_bytes": 1293257730,
   "images": [
     {
       "set": "h264-file",
@@ -1123,7 +1123,7 @@
       "frames": 60,
       "bytes": 6926040,
       "decoder": "hardware",
-      "input_sha256": "a785199be869e6b6d12415dca012dd0b1e958f08afeb0c043025b1d09bebc5e1",
+      "input_sha256": "6e6aea084ade2e17d04295326663287802e6a836cc6c6b1f3ff0a1b0d49afa7f",
       "image_sha256": "7ca0462ec1efe1d2099b45de2cb6a21b2caac9378933ddfeebb43c9ab5d77891"
     },
     {
@@ -1136,7 +1136,7 @@
       "frames": 45,
       "bytes": 276480,
       "decoder": "hardware",
-      "input_sha256": "d46fa341ebf42729bd34aab405cf6d6bd1fcc1d398ad59f7265d090d898aa961",
+      "input_sha256": "0f24671478706575aa8ba96c74d2b4a8b3cc3eae5ba8c549976298afeb684ca5",
       "image_sha256": "56bf8422efad95fd20775140f56cc06316c5c269060e9fbcae7660eabeb60b2b"
     },
     {
@@ -1149,7 +1149,7 @@
       "frames": 90,
       "bytes": 10368000,
       "decoder": "hardware",
-      "input_sha256": "e29e482b496face0552f6798c5ca56854d140364a3118bb5a8266a64b7b0707f",
+      "input_sha256": "104e7a3136fb5d5114669137fbf066bc2d9ad33b078871a1d4adcc6c3c0d8131",
       "image_sha256": "3442fdbe4f0fef34e8d2a4c2028314d98380836facf9ef52e51d4977a68316b9"
     },
     {
@@ -1162,7 +1162,7 @@
       "frames": 90,
       "bytes": 10368000,
       "decoder": "hardware",
-      "input_sha256": "e3b9e38019413a42ef84dc66e8e389bc264d707f43d230c13a1c165af4213858",
+      "input_sha256": "79cabf22635fd8d3c25bfc41bdef8972f2c14321fa9f7935c599a058f5b44d78",
       "image_sha256": "5b747393466c8ef5fc643f1adc19b8274fa66c5d2bfd43b94fd79cb9857f823a"
     },
     {
@@ -1175,7 +1175,7 @@
       "frames": 60,
       "bytes": 1935360,
       "decoder": "hardware",
-      "input_sha256": "cded100d21a8d8c51ce7e985846c38e73adb05a9f4e2bb7a691a0bf7ee73e407",
+      "input_sha256": "43eee2a7ae4dee98d1e291f7efd83c358f9498775a91a1ea2240edd960d6dca8",
       "image_sha256": "0e52af46de0f1cfb0266f4afe1911d1e3014a0e5636b8c0c505b5608a7959cde"
     },
     {
@@ -1188,7 +1188,7 @@
       "frames": 30,
       "bytes": 276480,
       "decoder": "hardware",
-      "input_sha256": "29bb930b3143728cd215785ff7bc4449107af6e0e15674a83e204c38ae0b6520",
+      "input_sha256": "e3bdeee608065fccc1a954a0f39bc38dcbda1e9cffb8f9ef45ce1f3c54892765",
       "image_sha256": "090d62417d937c476d2672aa7f7f4e89d2ab65466ea3f2c4f5fd239bfc13d5e9"
     },
     {
@@ -1201,7 +1201,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "c9aaa2d4974e422ba1c7f92e31ad39570266d67d34ec1b132c5a85f7b09b5307",
+      "input_sha256": "be1b68640becebcc60d3f6784d6010548b3cd49ffdb28028a854d74714088489",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1214,7 +1214,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "c7dd941009dcaa7148bd6a749ea1e691940c9efea1ee258a3f4addaeba8a9d3f",
+      "input_sha256": "92c3928e7545f76de4baaa59a16170932bdd9f8aedb26f6e8739a793ddf4e638",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1227,7 +1227,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "a81940113ba4fd11577e6dcfe89ecca4e42bf71ae2e70435ffe57dab440f4b13",
+      "input_sha256": "1e642021dd5e59acee1ba9aa434406e7ef046fafd9b621796b5c4eee371ba1bd",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1240,7 +1240,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "b296973df75f5dacc6825f9f00e7f36eab3a3be373c4251ef9ec39147419045c",
+      "input_sha256": "49971317b68711f421098507b05f81412c0dd9d448ec549f87f81447db1e3940",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1253,7 +1253,7 @@
       "frames": 60,
       "bytes": 6926040,
       "decoder": "hardware",
-      "input_sha256": "12c6edd7d3b907e2cf6fd43414efb57f16a0254b5d9495bd37ad88420355777b",
+      "input_sha256": "5ae58a54ff4e0827d871618cc5fa52601bfb607abf895ee3a59bf28a6af8aa1c",
       "image_sha256": "7ca0462ec1efe1d2099b45de2cb6a21b2caac9378933ddfeebb43c9ab5d77891"
     },
     {
@@ -1266,7 +1266,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "4f69b3cf70d8921d464064890853bf66f824ed3dc7f49fdda4d19d1d4ec265fa",
+      "input_sha256": "a13fab88422bd848a02cbd458b1139e9d60dc25ae51da9fd6ad61a1e3102c158",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1279,7 +1279,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "f6431a486f5a9730d3ec36affb52c8e210d821177ca32543e37687dcc39c6cf2",
+      "input_sha256": "0b65448e3db64f3074500247045dc39600fe437858171cfb2bc8728509d7d6c1",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1292,7 +1292,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "491476234edfea59700f81fb3d57162657e59874b3c3d3493f65bfaf8dc796ed",
+      "input_sha256": "044de9eb07e3fce451ff13818dac9ab5034e48e0a1893ea55665708a289fe015",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1305,7 +1305,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "448ddbf753d0c9c66558b4af63952b65b80c4c17dc14dd291918a0cc8d668595",
+      "input_sha256": "674f2e90266ace9e517fd5d968f63867b7b6da319552a995e907376c88f48f88",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1318,7 +1318,7 @@
       "frames": 45,
       "bytes": 276480,
       "decoder": "hardware",
-      "input_sha256": "5531ec08a60ef432d82951766bab14155594578872f734dd441342bbea8e0b97",
+      "input_sha256": "6ae7b8450d5e55ae064a21e66a4c9ef95eddf4512e011385810b4a8000da3da8",
       "image_sha256": "56bf8422efad95fd20775140f56cc06316c5c269060e9fbcae7660eabeb60b2b"
     },
     {
@@ -1331,7 +1331,7 @@
       "frames": 90,
       "bytes": 10368000,
       "decoder": "hardware",
-      "input_sha256": "409b2e6fdb65bbce8aa4276aa63f1e97ac5888375525511408e843524900f111",
+      "input_sha256": "db05d348011a023ea4a848635cf5103ba2f9efabfcfef0e8c12862e66746ca0d",
       "image_sha256": "3442fdbe4f0fef34e8d2a4c2028314d98380836facf9ef52e51d4977a68316b9"
     },
     {
@@ -1344,7 +1344,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "881d9ad80ae10f15be8946e2db6acfa8afd7f4a29f7c3db6e10be2da57ce485b",
+      "input_sha256": "b16c1d2cab0226fa2c7fccdbd003ab41c0e8ca5c3647a566ff5555bf0a44b5c2",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1357,7 +1357,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "021def1ba335011c7fa56549d7ac38e7c1d69ba3e6390a0dc12204efa70c3bef",
+      "input_sha256": "fb223a50f8bb0862d9e2f3663463087cf67d5eb57c6c8c643f2d1333625efb37",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1370,7 +1370,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "eddfda0b857eb959f2c27e1d650c002172ac4ffc698796405eb27e47f43778a6",
+      "input_sha256": "24b2af0997a6e089bf5337ee94e0719ee5ff655eaff3667281291e86b385c905",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1383,7 +1383,7 @@
       "frames": 90,
       "bytes": 10368000,
       "decoder": "hardware",
-      "input_sha256": "73016c3e753d35457ace78bd12d2e5f4cae12364bdf70a20c7c06ee9d23a3db6",
+      "input_sha256": "dba8ec1ba818691448005a28cf24b82e5498d8f3f4a158880d8791ad35aa963e",
       "image_sha256": "5b747393466c8ef5fc643f1adc19b8274fa66c5d2bfd43b94fd79cb9857f823a"
     },
     {
@@ -1396,7 +1396,7 @@
       "frames": 90,
       "bytes": 2903040,
       "decoder": "hardware",
-      "input_sha256": "efca5e48671b6608868fdb7244dc580ce4d8b20839cb036d8edfd1bf68288783",
+      "input_sha256": "97b71227c40504663277eef0df6998582680d5507031d1059d64be7d9bb49abb",
       "image_sha256": "9c3b7d1f933b500887cf47408ade27ea2df8b176059f544d5f291c00cad0f1b8"
     },
     {
@@ -1409,7 +1409,7 @@
       "frames": 60,
       "bytes": 1935360,
       "decoder": "hardware",
-      "input_sha256": "f544b2a857c0921138848f6e6683b994113fac46922397ca44126debc648e17b",
+      "input_sha256": "96e6015a130f4f043520bb63dcdc3e54d336c1df248733cf6b5ddba307089a80",
       "image_sha256": "0e52af46de0f1cfb0266f4afe1911d1e3014a0e5636b8c0c505b5608a7959cde"
     },
     {
@@ -1422,7 +1422,7 @@
       "frames": 30,
       "bytes": 276480,
       "decoder": "hardware",
-      "input_sha256": "4063c703cb89869a59ffaa3df9eb8824303ca344aec14da183baaf387f195a40",
+      "input_sha256": "2b634a5570b3e56ce28c52b201f071201a825f93ad0dba29f5bb2aba1ebfe685",
       "image_sha256": "090d62417d937c476d2672aa7f7f4e89d2ab65466ea3f2c4f5fd239bfc13d5e9"
     },
     {
@@ -1762,6 +1762,370 @@
       "decoder": "hardware",
       "input_sha256": "da46226063d6e97d6f060d679cf1c1c3a26d752225cf21184b624fdcc0ec52f2",
       "image_sha256": "d468612f98eaf0a7645d43ceff301e57dcd0c421092f66a39f7c51c32bd443f6"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-full-range.mkv",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 30,
+      "bytes": 2592000,
+      "decoder": "hardware",
+      "input_sha256": "9505f145d4ab35c35f0d2cab343f476e31be981613311b661f8531248d597873",
+      "image_sha256": "fc5da5cb0c46a0c52b7a0fb6cd619cc57c6cf497f32105dd46cfe464e73076a7"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-grain.mkv",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "7985dd9e582f673d9c64cdea49aedc02747d25082f716dc0f22abd021466a61e",
+      "image_sha256": "56e8809ad22737624fe63e972ee8ebd202a60c3f3229e0711ed64e1b8deb2ccf"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-hlg.mkv",
+      "codec": "av1",
+      "format": "p010",
+      "width": 320,
+      "height": 180,
+      "frames": 30,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "be9b72aad86dffd3b1504e09b8ed04ff666340ed84fc5657b0071f547bbdea57",
+      "image_sha256": "03c306598fe5bf8e27ee1cf0bd18e481442ed511e6a3e6559fc26ad1ed25cf61"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-keys.mp4",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "40e8fb24dc3061f08139e49e6fef00b1e9ae074e8043fe97b949fe79a0113ea4",
+      "image_sha256": "63cc4adaad88fdf980e7e825b7ffab060dc4483da4cbcf9b802427d4d94c56da"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-low-delay.webm",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "74686a5c6b0e2a00cf08bc26a4262374e8cc1aadc75da5dfdf76506e5bb8c13a",
+      "image_sha256": "57ef020cc489d40c174ea197df4d5b3e699e87184f45c715b7ae414a00c3fe49"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-odd.mkv",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 321,
+      "height": 181,
+      "frames": 30,
+      "bytes": 2622090,
+      "decoder": "hardware",
+      "input_sha256": "c6c2c38b363bf5736c17918d729f1efdcf34c2ab13ab3eb30b4c4e57d3888762",
+      "image_sha256": "a613ec16551af47da90dbdf1e0aa9ac88fc1434718d236572978c3be8a2dd772"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-opus.webm",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "1eae6ac40081bfe569159c1b7ecfd3dd072ccb92925feb5134b78b6516121335",
+      "image_sha256": "8785c458c2a23ee1be1b9b6f035be0d962b7d9407b1353ce9ead82059b9392c2"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-plain.mkv",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "9b67bf5423f813d51673732a3599037e8370a58a1c36f592c76afa5842940c4a",
+      "image_sha256": "8785c458c2a23ee1be1b9b6f035be0d962b7d9407b1353ce9ead82059b9392c2"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-plain.mp4",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "f292ef04af84b94448992b119061e081d2ba5c0ef804f9655205ce981f5a2e21",
+      "image_sha256": "8785c458c2a23ee1be1b9b6f035be0d962b7d9407b1353ce9ead82059b9392c2"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-pq.mp4",
+      "codec": "av1",
+      "format": "p010",
+      "width": 320,
+      "height": 180,
+      "frames": 30,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "bf64e5c550b6914120b8d227dc21943abd81c49301374fc5e5b8f51c9f77aea5",
+      "image_sha256": "03c306598fe5bf8e27ee1cf0bd18e481442ed511e6a3e6559fc26ad1ed25cf61"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-slow.mkv",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "cd5555986d5e1e97cfb455e4856cbe22049eaff0a0f9042ed82b8a819297c258",
+      "image_sha256": "d1cba26c8d5bae6df6a089582a71e536497ab3f386013f288ae03df607ccbdac"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-ten.mkv",
+      "codec": "av1",
+      "format": "p010",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 10368000,
+      "decoder": "hardware",
+      "input_sha256": "546ed5ccf36d2b975c7361d52fdab395d45cb19414f70f27196e7520aa61111d",
+      "image_sha256": "cafdee993c9e4f6c3572f6674a98d1c231a5c3ed3550bf116926c58ebb36c641"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-ten.mp4",
+      "codec": "av1",
+      "format": "p010",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 10368000,
+      "decoder": "hardware",
+      "input_sha256": "da46be654113e8862a8be27486d764c79b72b4541af512e94d89bb861cb9f637",
+      "image_sha256": "cafdee993c9e4f6c3572f6674a98d1c231a5c3ed3550bf116926c58ebb36c641"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-tiles.mp4",
+      "codec": "av1",
+      "format": "nv12",
+      "width": 1280,
+      "height": 720,
+      "frames": 30,
+      "bytes": 41472000,
+      "decoder": "hardware",
+      "input_sha256": "73ef8795cfca2e8a55325644722b7d88531b6667481e3506b50da9e016940516",
+      "image_sha256": "9e8fc75d6134679d230bd1777c30ad1c0095e9892013904db656469a931a15be"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-altref.mp4",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "940f676ac80e5858aefa666967b2d0d916c25906677a4847049e050d4b87810c",
+      "image_sha256": "c618ac9eba6207f67f6141dca25ed681bc12b40d34adfce2cabfef6a9e44ee00"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-altref.webm",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "741d6d70aa2f9849427f9a5617ca6716c658db0e233231ad70919c945ba42057",
+      "image_sha256": "c618ac9eba6207f67f6141dca25ed681bc12b40d34adfce2cabfef6a9e44ee00"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-full-range.webm",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 30,
+      "bytes": 2592000,
+      "decoder": "hardware",
+      "input_sha256": "f6c82c1901349e45cdd819f31a4b7b67561f935a702e3882a4c27d074c4a5763",
+      "image_sha256": "98772325af668602c8388551bccf6b130736cd3a285721ce6cecdaf16be60cf4"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-hlg.webm",
+      "codec": "vp9",
+      "format": "p010",
+      "width": 320,
+      "height": 180,
+      "frames": 30,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "c01f814b6ec16c391cf0f41de23151c225256e2859b25f2e8cdf7d2e88bd2f5f",
+      "image_sha256": "de336128d06e31512ad526ed2509f3fde5872587db9600a68a0a973e0ad23a2e"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-keys.webm",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "984e1642a63a0c420f866c4984bb129fce3d4e496be3679730af9494a3b1cbc4",
+      "image_sha256": "88da55c787f6865b6e1a353bc6ddd8ea6ea05c1cb0ef42c6cafc421c3c411d4b"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-lossless.webm",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 30,
+      "bytes": 2592000,
+      "decoder": "hardware",
+      "input_sha256": "6a89741a5228f7983474bc02d9c5296304d2cab0c6b48c025af05fde4b1a9758",
+      "image_sha256": "e52b10eb1d9f473fd1e2e0ef95575e55ab936bc0fd5766c9b84340c182e82fd4"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-odd.webm",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 321,
+      "height": 181,
+      "frames": 30,
+      "bytes": 2622090,
+      "decoder": "hardware",
+      "input_sha256": "10ba6a1a59ea3d49cc4ab5953e6513b91331660265891365b2e7c9009914d5d1",
+      "image_sha256": "f8355c4bcbb581dec4b2b08d5e331ca9ff67a52dada6597ef4965a6706d25c14"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-opus.webm",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "9d12be8af245eb0413a030d62fb1a81dfb6eac293bfa15f37b18f2193f21769e",
+      "image_sha256": "c618ac9eba6207f67f6141dca25ed681bc12b40d34adfce2cabfef6a9e44ee00"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-pq.mp4",
+      "codec": "vp9",
+      "format": "p010",
+      "width": 320,
+      "height": 180,
+      "frames": 30,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "90d1f548b15cfbef110d3d3e865fab82eb4a341d2cb59a197ee2f9bf68776e79",
+      "image_sha256": "de336128d06e31512ad526ed2509f3fde5872587db9600a68a0a973e0ad23a2e"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-realtime.webm",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "95af92aac10a6e7c05877cbd5244ceb71ebe36b8931c290f72c66124c133db2d",
+      "image_sha256": "6da5428ff12fdbd150e87c57caa2efaf549ab8cea83175007a31e4c3abb236fc"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-ten.mp4",
+      "codec": "vp9",
+      "format": "p010",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 10368000,
+      "decoder": "hardware",
+      "input_sha256": "505595ae8b74208fe24ae16562df627799476cf48fe303681585dcde28b2ebbb",
+      "image_sha256": "62238eb00899b5474257089cd198af2d6a1ca5e7db7452ec2418ba6d763d01b9"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-ten.webm",
+      "codec": "vp9",
+      "format": "p010",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 10368000,
+      "decoder": "hardware",
+      "input_sha256": "c632fb73edf8f5230ae42a2a88c6b2d8e9426c25656a51fc6bef60dbcdd57017",
+      "image_sha256": "62238eb00899b5474257089cd198af2d6a1ca5e7db7452ec2418ba6d763d01b9"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-tiles.webm",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 1280,
+      "height": 720,
+      "frames": 30,
+      "bytes": 41472000,
+      "decoder": "hardware",
+      "input_sha256": "db44e70ff9a8ac322c46647f5336336f6a764804f6b5c9969d161722f2330ca0",
+      "image_sha256": "32f463d79a0f2256f796687b29e6f0c21a221ff33d84c379b263ed2ba22c6f98"
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-vfr.webm",
+      "codec": "vp9",
+      "format": "nv12",
+      "width": 320,
+      "height": 180,
+      "frames": 60,
+      "bytes": 5184000,
+      "decoder": "hardware",
+      "input_sha256": "ea84becb39e61f911c85844ee9597709488bceb3a165a4bb862fc3a9b7cb6b1f",
+      "image_sha256": "ef66702e5474260e10c3969fa7eedafd10deeec8e6a87308e60ec8dcee9b3437"
     }
   ],
   "alpha": {
@@ -1774,11 +2138,16 @@
       "name": "base-1280x720.h264",
       "end": 0,
       "inputs": 8,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 8,
       "replayed": 16,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": -1064960,
+      "footprint_growth": 409600,
       "checks": 600
     },
     {
@@ -1786,11 +2155,16 @@
       "name": "base-1920x1088.h264",
       "end": 0,
       "inputs": 8,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 8,
       "replayed": 16,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 786432,
+      "footprint_growth": 802816,
       "checks": 600
     },
     {
@@ -1798,6 +2172,11 @@
       "name": "base-192x112.h264",
       "end": 0,
       "inputs": 8,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 8,
       "replayed": 16,
       "seeks": 0,
@@ -1810,6 +2189,11 @@
       "name": "base-320x240.h264",
       "end": 0,
       "inputs": 8,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 8,
       "replayed": 16,
       "seeks": 0,
@@ -1822,11 +2206,16 @@
       "name": "base-640x368.h264",
       "end": 0,
       "inputs": 8,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 8,
       "replayed": 16,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 49152,
+      "footprint_growth": 65536,
       "checks": 600
     },
     {
@@ -1834,11 +2223,16 @@
       "name": "base-64x64.h264",
       "end": 0,
       "inputs": 8,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 8,
       "replayed": 16,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": -16384,
+      "footprint_growth": 16384,
       "checks": 600
     },
     {
@@ -1846,11 +2240,16 @@
       "name": "crop-1280x718.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 311296,
+      "footprint_growth": 344064,
       "checks": 322
     },
     {
@@ -1858,11 +2257,16 @@
       "name": "crop-162x98.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 16384,
+      "footprint_growth": 32768,
       "checks": 322
     },
     {
@@ -1870,11 +2274,16 @@
       "name": "crop-1920x1080.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": -1130496,
+      "footprint_growth": 573440,
       "checks": 322
     },
     {
@@ -1882,11 +2291,16 @@
       "name": "crop-318x242.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 322
     },
     {
@@ -1894,11 +2308,16 @@
       "name": "crop-62x62.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 322
     },
     {
@@ -1906,11 +2325,16 @@
       "name": "crop-638x358.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 49152,
+      "footprint_growth": 65536,
       "checks": 322
     },
     {
@@ -1918,11 +2342,16 @@
       "name": "four-sided-crop.h264",
       "end": 0,
       "inputs": 8,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 8,
       "replayed": 16,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 16384,
+      "footprint_growth": 32768,
       "checks": 600
     },
     {
@@ -1930,11 +2359,16 @@
       "name": "noise.h264",
       "end": 0,
       "inputs": 3,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 3,
       "replayed": 5,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 3162112,
+      "footprint_growth": -7815168,
       "checks": 253
     },
     {
@@ -1942,6 +2376,11 @@
       "name": "poc-type-zero.h264",
       "end": 0,
       "inputs": 8,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 8,
       "replayed": 16,
       "seeks": 0,
@@ -1954,11 +2393,16 @@
       "name": "prefixes.h264",
       "end": 0,
       "inputs": 8,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 8,
       "replayed": 16,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 600
     },
     {
@@ -1966,11 +2410,16 @@
       "name": "sar-color.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 98304,
+      "footprint_growth": 16384,
       "checks": 322
     },
     {
@@ -1978,11 +2427,16 @@
       "name": "slices-2.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 322
     },
     {
@@ -1990,11 +2444,16 @@
       "name": "slices-4.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 322
     },
     {
@@ -2002,6 +2461,11 @@
       "name": "slices-8.h264",
       "end": 0,
       "inputs": 4,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 4,
       "replayed": 7,
       "seeks": 0,
@@ -2014,11 +2478,16 @@
       "name": "adaptive1234.h264",
       "end": 0,
       "inputs": 40,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 40,
       "replayed": 88,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 2824
     },
     {
@@ -2026,6 +2495,11 @@
       "name": "crop-sar.h264",
       "end": 0,
       "inputs": 45,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 45,
       "replayed": 99,
       "seeks": 0,
@@ -2038,11 +2512,16 @@
       "name": "hd.h264",
       "end": 0,
       "inputs": 16,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 16,
       "replayed": 34,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 491520,
+      "footprint_growth": 524288,
       "checks": 1156
     },
     {
@@ -2050,11 +2529,16 @@
       "name": "long6.h264",
       "end": 0,
       "inputs": 40,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 40,
       "replayed": 88,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 65536,
       "checks": 2824
     },
     {
@@ -2062,11 +2546,16 @@
       "name": "non-idr-i.h264",
       "end": 0,
       "inputs": 40,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 40,
       "replayed": 88,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 2824
     },
     {
@@ -2074,11 +2563,16 @@
       "name": "poc0-flat.h264",
       "end": 0,
       "inputs": 40,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 40,
       "replayed": 88,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 32768,
+      "footprint_growth": 16384,
       "checks": 2824
     },
     {
@@ -2086,11 +2580,16 @@
       "name": "refs-1.h264",
       "end": 0,
       "inputs": 80,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 80,
       "replayed": 176,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 32768,
+      "footprint_growth": 16384,
       "checks": 5600
     },
     {
@@ -2098,11 +2597,16 @@
       "name": "refs-16.h264",
       "end": 0,
       "inputs": 80,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 80,
       "replayed": 176,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 5600
     },
     {
@@ -2110,11 +2614,16 @@
       "name": "refs-3.h264",
       "end": 0,
       "inputs": 80,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 80,
       "replayed": 176,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 32768,
+      "footprint_growth": 16384,
       "checks": 5600
     },
     {
@@ -2122,11 +2631,16 @@
       "name": "refs-8.h264",
       "end": 0,
       "inputs": 80,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 80,
       "replayed": 176,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 5600
     },
     {
@@ -2134,11 +2648,16 @@
       "name": "reset5.h264",
       "end": 0,
       "inputs": 40,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 40,
       "replayed": 88,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 2824
     },
     {
@@ -2146,11 +2665,16 @@
       "name": "slices-4.h264",
       "end": 0,
       "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 99,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 3171
     },
     {
@@ -2158,11 +2682,16 @@
       "name": "chroma-weights.h264",
       "end": 0,
       "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 30,
       "replayed": 66,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 16384,
+      "footprint_growth": 65536,
       "checks": 2130
     },
     {
@@ -2170,11 +2699,16 @@
       "name": "crop-sar.h264",
       "end": 0,
       "inputs": 30,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 30,
       "replayed": 66,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 32768,
+      "footprint_growth": 49152,
       "checks": 2130
     },
     {
@@ -2182,6 +2716,11 @@
       "name": "hd.h264",
       "end": 0,
       "inputs": 16,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 16,
       "replayed": 34,
       "seeks": 0,
@@ -2194,30 +2733,11 @@
       "name": "high-cabac.h264",
       "end": 0,
       "inputs": 45,
-      "frames": 45,
-      "replayed": 99,
-      "seeks": 0,
-      "reopens": 6,
-      "footprint_growth": 32768,
-      "checks": 3171
-    },
-    {
-      "set": "h264-profile",
-      "name": "high-cavlc.h264",
-      "end": 0,
-      "inputs": 45,
-      "frames": 45,
-      "replayed": 99,
-      "seeks": 0,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 3171
-    },
-    {
-      "set": "h264-profile",
-      "name": "high-custom.h264",
-      "end": 0,
-      "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 99,
       "seeks": 0,
@@ -2227,9 +2747,48 @@
     },
     {
       "set": "h264-profile",
+      "name": "high-cavlc.h264",
+      "end": 0,
+      "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 45,
+      "replayed": 99,
+      "seeks": 0,
+      "reopens": 6,
+      "footprint_growth": 16384,
+      "checks": 3171
+    },
+    {
+      "set": "h264-profile",
+      "name": "high-custom.h264",
+      "end": 0,
+      "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 45,
+      "replayed": 99,
+      "seeks": 0,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 3171
+    },
+    {
+      "set": "h264-profile",
       "name": "high-deblock.h264",
       "end": 0,
       "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 30,
       "replayed": 66,
       "seeks": 0,
@@ -2242,11 +2801,16 @@
       "name": "high-jvt.h264",
       "end": 0,
       "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 99,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 49152,
+      "footprint_growth": 32768,
       "checks": 3171
     },
     {
@@ -2254,11 +2818,16 @@
       "name": "main-cabac.h264",
       "end": 0,
       "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 99,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 3171
     },
     {
@@ -2266,11 +2835,16 @@
       "name": "main-fade.h264",
       "end": 0,
       "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 99,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 49152,
+      "footprint_growth": 32768,
       "checks": 3171
     },
     {
@@ -2278,11 +2852,16 @@
       "name": "pps-rule-b.h264",
       "end": 0,
       "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 30,
       "replayed": 66,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 16384,
+      "footprint_growth": 65536,
       "checks": 2130
     },
     {
@@ -2290,11 +2869,16 @@
       "name": "refs-16.h264",
       "end": 0,
       "inputs": 40,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 40,
       "replayed": 88,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 2824
     },
     {
@@ -2302,11 +2886,16 @@
       "name": "slices-4.h264",
       "end": 0,
       "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 30,
       "replayed": 66,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 16384,
+      "footprint_growth": 49152,
       "checks": 2130
     },
     {
@@ -2314,11 +2903,16 @@
       "name": "sps-custom.h264",
       "end": 0,
       "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 30,
       "replayed": 66,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 32768,
+      "footprint_growth": 49152,
       "checks": 2130
     },
     {
@@ -2326,11 +2920,16 @@
       "name": "crop-sar.h264",
       "end": 0,
       "inputs": 60,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 60,
       "replayed": 132,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 16384,
+      "footprint_growth": 32768,
       "checks": 4212
     },
     {
@@ -2338,11 +2937,16 @@
       "name": "hd.h264",
       "end": 0,
       "inputs": 24,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 24,
       "replayed": 51,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 606208,
+      "footprint_growth": 638976,
       "checks": 1710
     },
     {
@@ -2350,11 +2954,16 @@
       "name": "high-cavlc.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6294
     },
     {
@@ -2362,11 +2971,16 @@
       "name": "high-open-gop.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6294
     },
     {
@@ -2374,6 +2988,11 @@
       "name": "high-pyramid.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
@@ -2386,11 +3005,16 @@
       "name": "high-refs16.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 6294
     },
     {
@@ -2398,11 +3022,16 @@
       "name": "high-spatial-slices.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6294
     },
     {
@@ -2410,6 +3039,11 @@
       "name": "high-strict.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
@@ -2422,11 +3056,16 @@
       "name": "high-temporal.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6294
     },
     {
@@ -2434,11 +3073,16 @@
       "name": "main-b1.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 32768,
+      "footprint_growth": 16384,
       "checks": 6294
     },
     {
@@ -2446,11 +3090,16 @@
       "name": "main-b3.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6294
     },
     {
@@ -2458,6 +3107,11 @@
       "name": "main-explicit-b.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
@@ -2470,11 +3124,16 @@
       "name": "main-unweighted.h264",
       "end": 0,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 198,
       "seeks": 0,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6294
     },
     {
@@ -2482,11 +3141,16 @@
       "name": "crop.mp4",
       "end": 1999999999,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -2494,11 +3158,16 @@
       "name": "flat.mp4",
       "end": 1500000000,
       "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 169,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 3345
     },
     {
@@ -2506,11 +3175,16 @@
       "name": "high-b.mp4",
       "end": 3000000000,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 49152,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2518,11 +3192,16 @@
       "name": "main-b.mp4",
       "end": 2999999999,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 40,
-      "footprint_growth": 49152,
+      "footprint_growth": 32768,
       "checks": 6670
     },
     {
@@ -2530,11 +3209,16 @@
       "name": "slices.mp4",
       "end": 1999999999,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -2542,11 +3226,16 @@
       "name": "vfr.mp4",
       "end": 1133333333,
       "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 30,
       "replayed": 136,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 2304
     },
     {
@@ -2554,11 +3243,16 @@
       "name": "base.mp4",
       "end": 3066666667,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 6468
     },
     {
@@ -2566,11 +3260,16 @@
       "name": "crop.mp4",
       "end": 1999999999,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -2578,11 +3277,16 @@
       "name": "dash.mp4",
       "end": 3066666667,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 6468
     },
     {
@@ -2590,11 +3294,16 @@
       "name": "delay.mp4",
       "end": 2999999999,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 6468
     },
     {
@@ -2602,6 +3311,11 @@
       "name": "every-frame.mp4",
       "end": 3066666667,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -2614,11 +3328,16 @@
       "name": "explicit.mp4",
       "end": 3066666667,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2626,11 +3345,16 @@
       "name": "flat.mp4",
       "end": 1500000000,
       "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 169,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 32768,
+      "footprint_growth": 49152,
       "checks": 3345
     },
     {
@@ -2638,6 +3362,11 @@
       "name": "high-b.mp4",
       "end": 3000000000,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -2650,11 +3379,16 @@
       "name": "hybrid.mp4",
       "end": 3066666667,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 65536,
       "checks": 6468
     },
     {
@@ -2662,6 +3396,28 @@
       "name": "implicit.mp4",
       "end": 3066666667,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 90,
+      "replayed": 268,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 98304,
+      "checks": 6468
+    },
+    {
+      "set": "mp4-video",
+      "name": "interleave.mp4",
+      "end": 3066666667,
+      "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -2671,21 +3427,14 @@
     },
     {
       "set": "mp4-video",
-      "name": "interleave.mp4",
-      "end": 3066666667,
-      "inputs": 90,
-      "frames": 90,
-      "replayed": 268,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 6468
-    },
-    {
-      "set": "mp4-video",
       "name": "main-b.mp4",
       "end": 2999999999,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -2698,11 +3447,16 @@
       "name": "mixed.mp4",
       "end": 3066666667,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2710,6 +3464,11 @@
       "name": "slices.mp4",
       "end": 1999999999,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
@@ -2722,11 +3481,16 @@
       "name": "vfr.mp4",
       "end": 1133333333,
       "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 30,
       "replayed": 136,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 2304
     },
     {
@@ -2734,11 +3498,16 @@
       "name": "cfr.mp4",
       "end": 2999999999,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 6468
     },
     {
@@ -2746,11 +3515,16 @@
       "name": "gap-clip.mp4",
       "end": 4250000000,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 169,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 3345
     },
     {
@@ -2758,6 +3532,11 @@
       "name": "vfr.mp4",
       "end": 6999999999,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -2770,11 +3549,16 @@
       "name": "quicktime.mov",
       "end": 2999999999,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2782,11 +3566,16 @@
       "name": "faststart.mp4",
       "end": 2999999999,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2794,11 +3583,16 @@
       "name": "h264-packet-crop.mkv",
       "end": 2000333333,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -2806,11 +3600,16 @@
       "name": "h264-packet-flat.mkv",
       "end": 1500333333,
       "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 169,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 3345
     },
     {
@@ -2818,6 +3617,11 @@
       "name": "h264-packet-high-b.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -2830,11 +3634,16 @@
       "name": "h264-packet-main-b.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2842,11 +3651,16 @@
       "name": "h264-packet-slices.mkv",
       "end": 2000333333,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 49152,
       "checks": 4386
     },
     {
@@ -2854,6 +3668,11 @@
       "name": "h264-packet-vfr.mkv",
       "end": 1133000000,
       "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 30,
       "replayed": 136,
       "seeks": 16,
@@ -2866,6 +3685,11 @@
       "name": "mp4-play-cfr.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -2878,6 +3702,11 @@
       "name": "mp4-play-gap-clip.mkv",
       "end": 6999000000,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -2890,11 +3719,16 @@
       "name": "mp4-play-vfr.mkv",
       "end": 7000000000,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2902,11 +3736,16 @@
       "name": "mp4-video-base.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2914,11 +3753,16 @@
       "name": "mp4-video-crop.mkv",
       "end": 2000333333,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 4386
     },
     {
@@ -2926,11 +3770,16 @@
       "name": "mp4-video-dash.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2938,11 +3787,16 @@
       "name": "mp4-video-delay.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 65536,
       "checks": 6468
     },
     {
@@ -2950,11 +3804,16 @@
       "name": "mp4-video-every-frame.mkv",
       "end": 3066333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 32768,
+      "footprint_growth": 49152,
       "checks": 6468
     },
     {
@@ -2962,11 +3821,16 @@
       "name": "mp4-video-explicit.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2974,11 +3838,16 @@
       "name": "mp4-video-flat.mkv",
       "end": 1500333333,
       "inputs": 45,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 45,
       "replayed": 169,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 3345
     },
     {
@@ -2986,11 +3855,16 @@
       "name": "mp4-video-high-b.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -2998,11 +3872,16 @@
       "name": "mp4-video-hybrid.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 49152,
       "checks": 6468
     },
     {
@@ -3010,11 +3889,16 @@
       "name": "mp4-video-implicit.mkv",
       "end": 3066333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 49152,
       "checks": 6468
     },
     {
@@ -3022,6 +3906,11 @@
       "name": "mp4-video-interleave.mkv",
       "end": 3066333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -3034,11 +3923,16 @@
       "name": "mp4-video-main-b.mkv",
       "end": 3000333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 6468
     },
     {
@@ -3046,11 +3940,16 @@
       "name": "mp4-video-mixed.mkv",
       "end": 3066333333,
       "inputs": 90,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 65536,
       "checks": 6468
     },
     {
@@ -3058,11 +3957,16 @@
       "name": "mp4-video-slices.mkv",
       "end": 2000333333,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -3070,11 +3974,16 @@
       "name": "mp4-video-vfr.mkv",
       "end": 1133000000,
       "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 30,
       "replayed": 136,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 32768,
       "checks": 2304
     },
     {
@@ -3082,11 +3991,16 @@
       "name": "avconvert-h264.mov",
       "end": 2999999999,
       "inputs": 90,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 360448,
+      "footprint_growth": 393216,
       "checks": 6468
     },
     {
@@ -3094,6 +4008,11 @@
       "name": "avconvert-hevc.mov",
       "end": 3000000000,
       "inputs": 90,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
@@ -3106,11 +4025,16 @@
       "name": "avconvert-hevc.mp4",
       "end": 3000000000,
       "inputs": 90,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
       "frames": 90,
       "replayed": 268,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 360448,
+      "footprint_growth": 376832,
       "checks": 6468
     },
     {
@@ -3118,162 +4042,11 @@
       "name": "hevc-apple-ten.mov",
       "end": 2000000000,
       "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-apple.mp4",
-      "end": 2000000000,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-closed.mp4",
-      "end": 1999999999,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-crop-ten.mp4",
-      "end": 1999999999,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-crop.mp4",
-      "end": 1999999999,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 32768,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-fragments.mp4",
-      "end": 2066666667,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-full-range.mp4",
-      "end": 1999999999,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-intra.mp4",
-      "end": 2000000000,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-layers.mp4",
-      "end": 1999999999,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-lossless.mp4",
-      "end": 1999999999,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 65536,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-no-b.mp4",
-      "end": 2000000000,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-open-cut.mkv",
-      "end": 1600333333,
-      "inputs": 51,
-      "frames": 48,
-      "replayed": 174,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 3550
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-open-remux.mp4",
-      "end": 2000000000,
-      "inputs": 60,
-      "frames": 60,
-      "replayed": 202,
-      "seeks": 16,
-      "reopens": 6,
-      "footprint_growth": 0,
-      "checks": 4386
-    },
-    {
-      "set": "hevc",
-      "name": "hevc-open.mkv",
-      "end": 2000333333,
-      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
@@ -3283,14 +4056,240 @@
     },
     {
       "set": "hevc",
-      "name": "hevc-pyramid.mp4",
-      "end": 1999999999,
+      "name": "hevc-apple.mp4",
+      "end": 2000000000,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-closed.mp4",
+      "end": 1999999999,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 16384,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-crop-ten.mp4",
+      "end": 1999999999,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 49152,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-crop.mp4",
+      "end": 1999999999,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 16384,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-fragments.mp4",
+      "end": 2066666667,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-full-range.mp4",
+      "end": 1999999999,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 16384,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-intra.mp4",
+      "end": 2000000000,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 16384,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-layers.mp4",
+      "end": 1999999999,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 16384,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-lossless.mp4",
+      "end": 1999999999,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 81920,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-no-b.mp4",
+      "end": 2000000000,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 16384,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-open-cut.mkv",
+      "end": 1600333333,
+      "inputs": 51,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 48,
+      "replayed": 174,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 16384,
+      "checks": 3550
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-open-remux.mp4",
+      "end": 2000000000,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 16384,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-open.mkv",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "hevc",
+      "name": "hevc-pyramid.mp4",
+      "end": 1999999999,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -3298,11 +4297,16 @@
       "name": "hevc-repeated-sets.mp4",
       "end": 1999999999,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -3310,11 +4314,16 @@
       "name": "hevc-slices.mp4",
       "end": 2000000000,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -3322,6 +4331,11 @@
       "name": "hevc-ten-open.mkv",
       "end": 2000333333,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
@@ -3334,11 +4348,16 @@
       "name": "hevc-ten.mov",
       "end": 2000000000,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -3346,11 +4365,16 @@
       "name": "hevc-vfr.mkv",
       "end": 3000333333,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -3358,11 +4382,16 @@
       "name": "rotated-180.mov",
       "end": 1999999999,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -3370,11 +4399,16 @@
       "name": "rotated-270.mov",
       "end": 1999999999,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
       "checks": 4386
     },
     {
@@ -3382,11 +4416,492 @@
       "name": "rotated-90.mov",
       "end": 1999999999,
       "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
       "frames": 60,
       "replayed": 202,
       "seeks": 16,
       "reopens": 6,
-      "footprint_growth": 0,
+      "footprint_growth": 16384,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-full-range.mkv",
+      "end": 1000333333,
+      "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-grain.mkv",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 360448,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-hlg.mkv",
+      "end": 1000333333,
+      "inputs": 30,
+      "colors": [
+        "ITU_R_2020",
+        "ITU_R_2100_HLG",
+        "ITU_R_2020"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-keys.mp4",
+      "end": 2000000000,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 49152,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-low-delay.webm",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-odd.mkv",
+      "end": 1000333333,
+      "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-opus.webm",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 49152,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-plain.mkv",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-plain.mp4",
+      "end": 2000000000,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-pq.mp4",
+      "end": 1000000000,
+      "inputs": 30,
+      "colors": [
+        "ITU_R_2020",
+        "SMPTE_ST_2084_PQ",
+        "ITU_R_2020"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-slow.mkv",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 49152,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-ten.mkv",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-ten.mp4",
+      "end": 2000000000,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "av1-tiles.mp4",
+      "end": 1000000000,
+      "inputs": 30,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": -1294336,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-altref.mp4",
+      "end": 2000000000,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-altref.webm",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-full-range.webm",
+      "end": 1000333333,
+      "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-hlg.webm",
+      "end": 1000333333,
+      "inputs": 30,
+      "colors": [
+        "ITU_R_2020",
+        "ITU_R_2100_HLG",
+        "ITU_R_2020"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-keys.webm",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-lossless.webm",
+      "end": 1000333333,
+      "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-odd.webm",
+      "end": 1000333333,
+      "inputs": 30,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-opus.webm",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-pq.mp4",
+      "end": 1000000000,
+      "inputs": 30,
+      "colors": [
+        "ITU_R_2020",
+        "SMPTE_ST_2084_PQ",
+        "ITU_R_2020"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-realtime.webm",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 32768,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-ten.mp4",
+      "end": 2000000000,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 49152,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-ten.webm",
+      "end": 2000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 49152,
+      "checks": 4386
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-tiles.webm",
+      "end": 1000333333,
+      "inputs": 30,
+      "colors": [
+        "ITU_R_709_2",
+        "ITU_R_709_2",
+        "ITU_R_709_2"
+      ],
+      "frames": 30,
+      "replayed": 136,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 98304,
+      "checks": 2304
+    },
+    {
+      "set": "vp9-av1",
+      "name": "vp9-vfr.webm",
+      "end": 3000333333,
+      "inputs": 60,
+      "colors": [
+        "SMPTE_C",
+        "ITU_R_709_2",
+        "ITU_R_601_4"
+      ],
+      "frames": 60,
+      "replayed": 202,
+      "seeks": 16,
+      "reopens": 6,
+      "footprint_growth": 81920,
       "checks": 4386
     }
   ],
@@ -3437,6 +4952,26 @@
     },
     {
       "name": "high10.mkv",
+      "exit": 1
+    },
+    {
+      "name": "av1-superres.mkv",
+      "exit": 1
+    },
+    {
+      "name": "av1-resized.mkv",
+      "exit": 1
+    },
+    {
+      "name": "vp9-444.webm",
+      "exit": 1
+    },
+    {
+      "name": "vp9-12.webm",
+      "exit": 1
+    },
+    {
+      "name": "vp8.webm",
       "exit": 1
     },
     {
@@ -3497,18 +5032,20 @@
       "seconds": 0.006
     }
   ],
-  "cli_sha256": "daf213a76ee326dac4bfc9ac00301d8d4b6cddf03f2f9d1f9f57971cba9bad0c",
+  "cli_sha256": "df8339b1172ff7551d7fcfd9f243db020ab0c5cb42738a5a38bfa13c6342a42f",
   "sources": {
-    "src/mac/video.s": "3f34baee9d990472a51990340d64a1bb0f4aca49e7a3957f06fc8025d16c7db4",
-    "src/mac/cli_video.inc": "3be8cb9b00f76ad4d1f5947d61cc29c15dd6642773280a5c1bdecf843f6f3525",
+    "src/mac/video.s": "c87bb3e9a8706d46d3d68b5b5d3b93c623bb13021391ef14dcc768e0ceae2d53",
+    "src/mac/cli_video.inc": "0471c1550078d3f884d42acb1ecb58aa3700fe4c5df56e07563594ce3cd05da6",
     "src/mac/bridge.s": "83a58b5039296a8d3faae729504cd4f066c64c67166929c7ab7e366f41eb5139",
     "src/mac/platform.s": "5f97ea1e4d8209085dc369caa1c82043b72ce9a08a1dd05a084b15d684516d9c",
     "src/h264.s": "7ad8361ff8afdaff6b276574a1c5c9a690b8ac338de5cba9ee1624a29b07a786",
-    "src/video_mp4.s": "52f73d6fe3164c0d4cf64f57292ae3150e1073580460209b8aacfe6d845b26e7",
-    "src/video_mkv.s": "71879a8c09af260264dc3d6e593116a07666c2552f29675b76869c357de05e32",
+    "src/video_mp4.s": "4d5253da5ad12a018732696b907463a4be0723381c7ccccc3a36bd7994637900",
+    "src/video_mkv.s": "562473a9bccdc16c4f459672423d32e252525e1e95c02ae29eb0216e7f0c099d",
     "src/video_mp4_h264.s": "9c0f03315e094e65486e6547362e75410c0ae37119b4580f38598c80c150a3e6",
     "src/hevc.s": "b26b4443fafe8a82d81229038f05ff1c1e6134a360d4f955f59957b32f382e9b",
-    "tests/mac-video-oracle.c": "7ad777b288b66db10da1234755b64231bbf9dc1d874fc3886478ff8f9f1d4f65",
-    "tests/verify-macos-video.py": "1d909e48f9d5b877bbb727ca4cee164a655ede93da9d922f2b73a8380a3ee51b"
+    "src/vp9.s": "367fac3113aed7bc366772bf48105e56935741f202d8cb575a4cabf32558c5fe",
+    "src/av1.s": "ca24d491f1a904744d28cc511bb6174cb0420bd29a80d779a1dcd7e32f137e1f",
+    "tests/mac-video-oracle.c": "91fdb914968c9d39f6e225bb7d77711b3312d7d63fa2e151a672ad67c329d157",
+    "tests/verify-macos-video.py": "3d68fd4ee999957fd0465ee810428239596d62b1920bf11294859514523d18cc"
   }
 }

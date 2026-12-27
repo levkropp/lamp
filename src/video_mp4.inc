@@ -52,7 +52,7 @@
 .equ VM_SAMPLE_COUNT, 328
 .equ VM_CONSTANT_SIZE, 332
 .equ VM_ROTATION, 336 # clockwise degrees to display: 0, 90, 180 or 270.
-.equ VM_ACCEPT, 340   # options' second word: 0 AVC only, VM_ACCEPT_HEVC adds HEVC.
+.equ VM_ACCEPT, 340   # options' second word: VM_ACCEPT_ bits beside AVC.
 .equ VM_DECODE_END, 344
 .equ VM_MDIA, 352
 .equ VM_MDIA_END, 360
@@ -64,6 +64,9 @@
 .equ VM_TREX_COUNT, 404
 .equ VM_FRAGMENTED, 408
 .equ VM_WORK_SAMPLES, 416
+.equ VM_PRIMARIES, 424 # the container's CICP color code points, 0 when absent.
+.equ VM_TRANSFER, 428
+.equ VM_MATRIX, 432
 .equ VM_TRACK_IDS, 512 #256u32 IDs.
 .equ VM_TREX, 1536    #256 records24B, reserved for fragment defaults.
 .equ VM_RECORD_BYTES, 48
@@ -72,8 +75,13 @@
 .equ VM_MAX_MDATS, 65536
 .equ VM_MAX_WORK_SAMPLES, 16777216
 .equ VM_ACCEPT_HEVC, 2
+.equ VM_ACCEPT_VP9, 4
+.equ VM_ACCEPT_AV1, 8
+.equ VM_ACCEPT_ALL, 14
 .equ VM_AVC, 1        # VM_CODEC values
 .equ VM_HEVC, 2
+.equ VM_VP9, 3
+.equ VM_AV1, 4
 .equ VM_SYNC, 1
 .equ VM_NO_DISPLAY, 2
 .equ VM_ZERO_DURATION, 4
@@ -114,6 +122,13 @@
 .equ VM_HVC1_TYPE, 0x31637668
 .equ VM_HEV1_TYPE, 0x31766568
 .equ VM_HVCC_TYPE, 0x43637668
+.equ VM_VP09_TYPE, 0x39307076
+.equ VM_VPCC_TYPE, 0x43637076
+.equ VM_AV01_TYPE, 0x31307661
+.equ VM_AV1C_TYPE, 0x43317661
+.equ VM_COLR_TYPE, 0x726c6f63
+.equ VM_NCLX_TYPE, 0x786c636e
+.equ VM_NCLC_TYPE, 0x636c636e
 .equ VM_EDTS_TYPE, 0x73746465
 .equ VM_ELST_TYPE, 0x74736c65
 .equ VM_MVEX_TYPE, 0x7865766d

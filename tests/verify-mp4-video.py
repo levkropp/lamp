@@ -15,7 +15,7 @@ import sys
 from fractions import Fraction
 
 from lamp_test import ROOT, WINDOWS, compile_c, native_object, out_dir
-from mp4_video_fixtures import cases, rejects, rotations, hevc_cases, classic, replace_field, be, box, tracks_case
+from mp4_video_fixtures import cases, rejects, rotations, hevc_cases, color_cases, classic, replace_field, be, box, tracks_case
 
 
 def sha(path):
@@ -57,7 +57,7 @@ def main():
     report = dict(result='passed', platform=sys.platform, cpu_only=True,
                   object_sha256=sha(assembly), oracle_sha256=sha(oracle),
                   memory_oracle_sha256=sha(memory), sources={}, models=[], rejects=[],
-                  allocations=[], guards=[], encoded=[], limits=[], tracks=[], rotations=[], codecs=[], api=[])
+                  allocations=[], guards=[], encoded=[], limits=[], tracks=[], rotations=[], codecs=[], colors=[], api=[])
     for source in sorted((ROOT/'src').glob('video_mp4*')):
         report['sources'][source.relative_to(ROOT).as_posix()] = sha(source)
     for source in (ROOT/'tests/mp4-video-oracle.c', Path(__file__), ROOT/'tests/mp4_video_fixtures.py'):
@@ -110,6 +110,11 @@ def main():
         else:
             assert code == 0 and (actual[0]['track_id'], actual[0]['codec'], actual[1:-1]) == wanted, (name, actual[0])
         report['codecs'].append(dict(name=name, accepted=wanted is not None))
+    for name, data, wanted in color_cases():
+        source = model/(name+'.mp4'); source.write_bytes(data)
+        code, actual = invoke(oracle, source, model/'color.hpa')
+        assert code == 0 and actual[0]['color'] == wanted, (name, actual[0], wanted)
+        report['colors'].append(name)
     # Allocation failure/cancel after every reservation/commit/allocation,
     # including one picture and growth beyond the initial 64 KiB commit.
     for name, n in [('one', 1), ('growth', 2000), ('empty', 0)]:
@@ -176,7 +181,7 @@ def main():
     path = out/'mp4-video-verification.json'
     path.write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(dict(result='passed', models=len(report['models']), rejects=len(report['rejects']),
-                         rotations=len(report['rotations']), codecs=len(report['codecs']),
+                         rotations=len(report['rotations']), codecs=len(report['codecs']), colors=len(report['colors']),
                          model_packets=sum(x['packets'] for x in report['models']),
                          encoded_packets=sum(x['packets'] for x in report['encoded']), report=str(path))))
 

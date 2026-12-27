@@ -1,7 +1,8 @@
 # Mac video: hardware decoding and synchronized playback
 
-The LAMP app plays H.264 and HEVC video from MP4/MOV and Matroska files, including
-10-bit HEVC and the movies Apple's own tools write, and H.264 from Annex B files.
+The LAMP app plays H.264, HEVC, VP9 and AV1 video from MP4/MOV, Matroska and WebM
+files, including 10-bit video and the movies Apple's own tools write, and H.264 from
+Annex B files.
 The native Mac command line plays, checks and exports them. A file's audio plays
 with it, and the heard audio position decides when each picture appears. Pictures
 marked as rotated, as phones record them, are shown upright.
@@ -48,8 +49,8 @@ or malformed pictures are refused before the system decoder sees them.
   the parser's coding epoch and picture order count. The output keeps the
   stream's own full or limited range, so no sample is converted. This is the
   only system codec LAMP uses; audio is still decoded by LAMP's assembly alone.
-- An HEVC packet passes the shared [checker](hevc.md) and goes to VideoToolbox
-  unchanged. Pictures come out in the container's presentation order. Leading
+- An HEVC, VP9 or AV1 packet passes its shared checker ([HEVC](hevc.md),
+  [VP9 and AV1](vp9-av1.md)) and goes to VideoToolbox unchanged. Pictures come out in the container's presentation order. Leading HEVC
   pictures that refer to something before the starting point are left out, as the
   standard requires.
 - `src/mac/audio.s` maps Core Audio's playback time onto the frames submitted to
@@ -67,12 +68,16 @@ or malformed pictures are refused before the system decoder sees them.
   and sleeps while paused. The command line loads AppKit and AVFoundation
   only for `--video-play`.
 
+VP9 and AV1 need a decoder in the system: AV1 has one only on Macs with the hardware
+for it, such as the M3 or A18 Pro. Without one the session cannot be created and the
+file is refused; that path has not been tried on such a Mac.
+
 Audio decoding runs on Core Audio's thread while video parsing runs on the main
 thread, so the audio decoder, the video parser and the clock reader each have
 their own private translated-code stack.
 
 Seeking is exact: decoding restarts at the last container sync sample at or
-before the target that really is an IDR picture (for HEVC, any random access picture),
+before the target that really is an IDR or key picture (for HEVC, any random access picture),
 otherwise at the first picture,
 and pictures that end before the target are not shown. Those that no later
 picture refers to are not decoded; the rest are submitted without waiting for each
@@ -91,33 +96,36 @@ python3 tests/verify-macos-movie.py
 python3 tests/verify-macos-components.py
 ```
 
-[Decoding](../reports/macos-video-verification.json): 135 encoded files,
-7,754 pictures and 1,067,693,550 NV12 and P010 bytes equal independent FFmpeg decodes exactly.
+[Decoding](../reports/macos-video-verification.json): 163 encoded files,
+9,104 pictures and 1,293,257,730 NV12 and P010 bytes equal independent FFmpeg decodes exactly.
 The H.264 files cover Baseline/Main/High, CABAC, weights, scaling matrices, 16 references,
 B-pyramids, open GOPs, multiple slices, four-sided crops, full range, VFR, edits,
 fragments, MOV and Matroska remuxes. The HEVC files cover 8 and 10 bits,
 x265 and VideoToolbox encoders, pyramids, sub-layers, open GOPs including a file
 cut inside one, slices, intra, lossless, crops, full range, VFR, fragments,
-rotation, and H.264 and HEVC movies written by Apple's `avconvert`. Every file also passes replay from several positions,
+rotation, and H.264 and HEVC movies written by Apple's `avconvert`. The VP9 and AV1
+files, from libvpx and SVT-AV1, cover 8 and 10 bits, hidden reference frames, film
+grain, tiles, lossless, odd sizes, full range, VFR and low delay, in WebM, Matroska
+and MP4; HLG and PQ color tags reach the decoded pictures. Every file also passes replay from several positions,
 cancellation, repeated reopening with released memory, and timestamps compared
-with FFprobe. Twenty-five refusals and controlled failures check High 10, 4:2:2,
-4:4:4, 12-bit HEVC, damaged HEVC packets, interlaced, truncated and audio-only input, existing and aliased outputs, a
+with FFprobe. 30 refusals and controlled failures check High 10, 4:2:2,
+4:4:4, 12-bit video, VP8, resized and super-resolved AV1, damaged HEVC packets, interlaced, truncated and audio-only input, existing and aliased outputs, a
 write failure and Ctrl+C. When an edit starts inside a picture, LAMP shows the rest
 of that picture and FFmpeg drops it. For HEVC with an alpha layer only the luma is
 compared: it is exact, but VideoToolbox returns some chroma samples that differ
 from FFmpeg's.
 
-[Playback](../reports/macos-movie-verification.json): twenty stream shapes play
+[Playback](../reports/macos-movie-verification.json): twenty-four stream shapes play
 through the real default output at volume zero, with an index drawn into every
 picture: AAC, ALAC, MP3 and Opus in MP4/MOV, AAC, Opus, FLAC and AC-3 in
-Matroska, HEVC at 8 and 10 bits, 44.1/48 kHz, VFR, fragments, open GOPs, audio shorter and longer than
+Matroska, HEVC, VP9 and AV1 at 8 and 10 bits, 44.1/48 kHz, VFR, fragments, open GOPs, audio shorter and longer than
 the video, no audio, and Annex B. No picture was dropped
-and all 480 blocking and 480 sliced seeks showed the picture whose interval
+and all 576 blocking and 576 sliced seeks showed the picture whose interval
 contains the target, as did rapid bursts of requests and seeks interrupted by
 pausing, stepping, another seek or closing.
 Pause, stepping, end of file and replay are checked for each. In a run by
-itself, pictures appeared at most 2.5 ms after the audio position reached their
-time (1.2 ms on average), including the test's own 2 ms polling interval. The
+itself, pictures appeared at most 3.0 ms after the audio position reached their
+time (1.3 ms on average), including the test's own 2 ms polling interval. The
 window test compares the pixels its display layer reports with the scheduled
 picture. Another captures its own window on screen and finds the four colored
 corners of a rotated file in the right places, for each rotation, from MP4 and
@@ -126,19 +134,25 @@ and is skipped, and reported as skipped, without one. The app's own shell is dri
 open handler, including switches between video, audio and audio-only MP4. Its
 fullscreen layout is checked without entering fullscreen.
 
-Three five-second files with their encoder's default 250-picture GOP play without a
+Five five-second files with up to 250 pictures between key frames play without a
 drop:
 
 | File | Player CPU | Wakeups/s | Slowest of seven seeks | Longest stall |
 | --- | --- | --- | --- | --- |
-| H.264 1920×1080, 60 fps, MP4 | 2.1% of one core | 69 | 247 ms | 11.0 ms |
-| H.264 3840×2160, 30 fps, Matroska | 1.6% of one core | 38 | 453 ms | 12.6 ms |
-| HEVC 10-bit 3840×2160, 30 fps, MP4 | 2.6% of one core | 39 | 425 ms | 13.8 ms |
+| H.264 1920×1080, 60 fps, MP4 | 5.1% of one core | 68 | 182 ms | 8.4 ms |
+| H.264 3840×2160, 30 fps, Matroska | 3.5% of one core | 38 | 472 ms | 11.3 ms |
+| HEVC 10-bit 3840×2160, 30 fps, MP4 | 1.4% of one core | 39 | 405 ms | 11.3 ms |
+| VP9 3840×2160, 30 fps, WebM | 1.7% of one core | 37 | 763 ms | 17.5 ms |
+| AV1 10-bit 3840×2160, 30 fps, Matroska | 1.3% of one core | 38 | 585 ms | 28.1 ms |
 
 That is LAMP's own process, without a window. VideoToolbox also works in a system
 service and the window server composes the picture; their use is not included.
-The last column is the longest time a seek held the window's thread. In the
-decoding suite, 1,216 seeks return
+The last column is the longest time a seek held the window's thread. LAMP hands
+pictures to the system decoder on that thread, so on a hot or overloaded machine,
+where that service is slow to answer, the window waits longer: hundreds of
+milliseconds were seen once. The test rests and retries, and the report lists each
+attempt. In the
+decoding suite, 1,664 seeks return
 pictures identical to continuous decoding.
 
 Lateness is relative to the AudioQueue position. **Physical speaker and display
@@ -147,8 +161,8 @@ displays with other refresh rates.
 
 ## Remaining work
 
-Other video containers, VP9/AV1, 10-bit H.264, HEVC in Annex B or with
-4:2:2/4:4:4 or 12-bit samples, multiview, mirrored pictures, deinterlacing, screenshots, subtitles and track selection are not
+Other video containers, VP8, 10-bit H.264, HEVC in Annex B, 4:2:2, 4:4:4 or 12-bit
+video, frame sizes that change inside a stream, multiview, mirrored pictures, deinterlacing, screenshots, subtitles and track selection are not
 implemented. The app has no video queue, playlist or resume. Decoding runs on the window's thread, so very large pictures
 may delay it. A picture with a left or top crop is exported exactly but is
 displayed without that offset. HDR streams keep their color tags up to the

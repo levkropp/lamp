@@ -23,10 +23,12 @@ int main(int argc,char**argv){
     uint64_t bytes=lamp_video_picture_bytes(),frames=0,total=0,seeks=0,first[4096],capacity=4096;static int64_t shown[4096],ends[4096];unsigned char*pixels=malloc(bytes+64);
     memset(pixels+bytes,0xa5,64);
     printf("{\"end\":%lld,\"inputs\":%llu,\"pictures\":[",(long long)lamp_video_end,(unsigned long long)lamp_video_inputs);
-    int result;
+    int result;char colors[3][64]={"","",""};
     while((result=lamp_video_next())==1){
         CHECK(lamp_video_picture&&frames<capacity&&lamp_video_copy(pixels)==bytes);
         for(int i=0;i<64;i++)CHECK(pixels[bytes+i]==0xa5);
+        if(!frames){CFStringRef keys[3]={kCVImageBufferColorPrimariesKey,kCVImageBufferTransferFunctionKey,kCVImageBufferYCbCrMatrixKey};
+            for(int i=0;i<3;i++){CFTypeRef v=CVBufferCopyAttachment(lamp_video_picture,keys[i],0);if(v){CFStringGetCString(v,colors[i],64,kCFStringEncodingUTF8);CFRelease(v);}}}
         first[frames]=hash(pixels,bytes,1469598103934665603ull);
         shown[frames]=lamp_video_show;ends[frames]=lamp_video_show+lamp_video_show_duration;
         printf("%s[%lld,%lld]",frames?",":"",(long long)lamp_video_show,(long long)lamp_video_show_duration);frames++;
@@ -60,6 +62,6 @@ int main(int argc,char**argv){
     }
     // Sessions and surfaces must not accumulate across the second half.
     CHECK(loops<4||last<settled+8*1024*1024);
-    printf("],\"frames\":%llu,\"replayed\":%llu,\"seeks\":%llu,\"reopens\":%d,\"footprint_growth\":%lld,\"checks\":%llu}\n",(unsigned long long)frames,(unsigned long long)total,(unsigned long long)seeks,loops,(long long)(last-settled),(unsigned long long)checks);
+    printf("],\"colors\":[\"%s\",\"%s\",\"%s\"],\"frames\":%llu,\"replayed\":%llu,\"seeks\":%llu,\"reopens\":%d,\"footprint_growth\":%lld,\"checks\":%llu}\n",colors[0],colors[1],colors[2],(unsigned long long)frames,(unsigned long long)total,(unsigned long long)seeks,loops,(long long)(last-settled),(unsigned long long)checks);
     free(pixels);return 0;
 }

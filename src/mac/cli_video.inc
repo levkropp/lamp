@@ -98,12 +98,12 @@ cv_done:
     ADR x10, cv_software
     cmp w0, #0
     csel x10, x9, x10, ne
-    ADR x9, cv_h264
-    ADR x11, cv_hevc
+    ADR x9, cv_codecs // five bytes each, from VM_AVC on
     ADR x12, _lamp_video_codec
     ldr w12, [x12]
-    cmp w12, #2
-    csel x9, x11, x9, eq
+    sub w12, w12, #1
+    add w12, w12, w12, lsl #2
+    add x9, x9, w12, uxtw
     stp x9, x10, [sp]
     ADR x9, cv_nv12
     ADR x10, cv_p010
@@ -195,16 +195,17 @@ video_check_opt: .asciz "--video-check"
 video_decode_opt: .asciz "--video-decode"
 cv_hardware: .asciz "hardware"
 cv_software: .asciz "software"
-cv_h264: .asciz "h264"
-cv_hevc: .asciz "hevc"
 cv_nv12: .asciz "nv12"
 cv_p010: .asciz "p010"
 cv_format: .asciz "video=%s backend=videotoolbox decoder=%s format=%s width=%u height=%u coded_width=%u coded_height=%u rotation=%u frames=%llu\n"
-cv_input_message: .asciz "Unsupported, malformed or inaccessible H.264 or HEVC video (MP4/MOV, Matroska or H.264 Annex B)."
+cv_input_message: .asciz "Unsupported, malformed or inaccessible video. LAMP plays H.264, HEVC, VP9 and AV1 (MP4/MOV, Matroska/WebM or H.264 Annex B)."
 cv_decoder_message: .asciz "VideoToolbox could not decode this video."
 cv_window_message: .asciz "No window can be opened in this session."
 cv_output_message: .asciz "Cannot create or write video output; existing files are preserved."
 cv_cancel_message: .asciz "Video operation cancelled."
+// Not C strings: the linker may move those apart.
+.section __TEXT,__const
+cv_codecs: .ascii "h264\0hevc\0vp9\0\0av1\0\0"
 .data
 .p2align 2
 cv_output: .long -1

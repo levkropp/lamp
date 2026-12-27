@@ -26,8 +26,9 @@ It has no mutable global state; two readers can operate independently.
 | `video_mp4_close` | context | releases index storage, clears context; idempotent |
 
 Options are `{video_ordinal:u32, codecs:u32, cancel_DWORD*:pointer,
-epoch:u64}`. `codecs` is 0 for AVC only or `VM_ACCEPT_HEVC` (2) to accept
-[HEVC](hevc.md) as well; other values fail. `VM_CODEC` then tells which codec was
+epoch:u64}`. `codecs` is 0 for AVC only, or a sum of `VM_ACCEPT_HEVC` (2),
+`VM_ACCEPT_VP9` (4) and `VM_ACCEPT_AV1` (8) to accept [HEVC](hevc.md) or
+[VP9 and AV1](vp9-av1.md) as well; other bits fail. `VM_CODEC` then tells which codec was
 selected, and `VM_ROTATION` how many degrees clockwise to turn its pictures for
 display. Null options select the first enabled supported clear AVC video
 track, with epoch 1 and no cancellation pointer. A positive ordinal counts all
@@ -95,7 +96,9 @@ both classic samples and fragments.
 
 One self-contained local data reference (`url ` or QuickTime's `alis`), one
 `avc1`/`avc3` description and one borrowed `avcC` record are supported, or
-`hvc1`/`hev1` with `hvcC` when accepted. QuickTime's zero terminator after the
+when accepted `hvc1`/`hev1` with `hvcC`, `vp09` with `vpcC` or `av01` with `av1C`.
+A `colr` box's color code points are kept in `VM_PRIMARIES`, `VM_TRANSFER` and
+`VM_MATRIX`. QuickTime's zero terminator after the
 description's boxes is allowed. Decoder configuration/profile validation
 remains the H.264 frontend's responsibility. External data, protected selected
 samples, changing sample descriptions/configurations, other codecs and general
@@ -148,7 +151,8 @@ and again before publishing a ready reader.
   allocation-failure/cancellation injection, the exact million-sample limit and
   the 65,536/65,537 media-range boundary. Serialized encoded packets agree.
 - The later QuickTime, HEVC-selection and rotation cases bring the suite to 192
-  models (1,768 packets), 53 rejected layouts, 28 matrices and ten codec choices.
+  models (1,768 packets), 54 rejected layouts, 28 matrices, 21 codec choices and six
+  color boxes.
   **These have run only on ARM64 so far**, not on Windows or Linux.
 - Protected-prefix and deterministic-mutation tests cover four model layouts and
   real classic/interleaved files: 18,444 opens per platform. Fingerprints agree.

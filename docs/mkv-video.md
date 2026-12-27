@@ -1,6 +1,6 @@
 # Matroska and WebM video packets
 
-`src/video_mkv.s` indexes one H.264 or [HEVC](hevc.md) video track of a mapped Matroska or WebM
+`src/video_mkv.s` indexes one H.264, [HEVC](hevc.md) or [VP9 or AV1](vp9-av1.md) video track of a mapped Matroska or WebM
 file. It fills the same context and record table as the
 [MP4 reader](mp4-video.md), so `video_mp4_next`, `video_mp4_rewind`,
 `video_mp4_close` and the H.264 packet source work on either container without
@@ -16,7 +16,8 @@ Errors are 1 malformed, 2 unsupported, 3 limit or clock range, 12 allocation and
 ## Layout
 
 - `V_MPEG4/ISO/AVC` tracks whose CodecPrivate is an `avcC` record, and
-  `V_MPEGH/ISO/HEVC` with `hvcC` when the options accept it. The first
+  when the options accept them `V_MPEGH/ISO/HEVC` with `hvcC`, `V_AV1` with `av1C` and
+  `V_VP9`, whose CodecPrivate is ignored. The first
   enabled supported track is used, preferring one with FlagDefault; an ordinal
   counts every video track and may choose a disabled one.
 - SimpleBlock and BlockGroup, one picture per Block, with Clusters and Segments of
@@ -53,7 +54,7 @@ the original's by up to half a millisecond.
 
 The expected packets come from a separate Python writer, not from the reader or
 FFmpeg. 150 layouts (120 randomized) cover 2,598 packets, with nine track
-selections, 46 refusals, 16 projections and eight codec choices. Every allocation failure and cancellation point,
+selections, 46 refusals, 16 projections, 16 codec choices and six Colour elements. Every allocation failure and cancellation point,
 independent contexts, 1,025 truncated prefixes and 2,048 mutations of each of
 four layouts at a protected page, and the exact 1,048,576-picture limit are
 checked by the oracle that checks MP4. Fifteen FFmpeg remuxes match FFprobe's

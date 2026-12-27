@@ -76,8 +76,8 @@ static void allocation_tests(const unsigned char*data,size_t bytes){
 static void api_tests(const unsigned char*data,size_t bytes){
     Context a,b;Options options;volatile uint32_t ca=0,cb=0;unsigned char snapshot[8192];Packet pa,pb,previous;unsigned count=0;int ra,rb;
     fresh(&a);memset(&pa,0xa7,80);previous=pa;CHECK(video_mp4_next(a.ctx,&pa)==-1 && u32(a.ctx+28)==1 && !memcmp(&pa,&previous,80));CHECK(!video_mp4_rewind(a.ctx,2));closed(&a);
-    for(uint32_t codecs=1;codecs;codecs<<=1)if(codecs!=2){fresh(&a);options=(Options){0,codecs,&ca,1};CHECK(!video_mp4_open(a.ctx,data,bytes,&options) && u32(a.ctx+28)==1);closed(&a);}
-    fresh(&a);options=(Options){0,2,&ca,1};CHECK(video_mp4_open(a.ctx,data,bytes,&options) && u32(a.ctx+100)==1);video_mp4_close(a.ctx);closed(&a);
+    for(uint32_t codecs=1;codecs;codecs<<=1)if(!(codecs&14)){fresh(&a);options=(Options){0,codecs,&ca,1};CHECK(!video_mp4_open(a.ctx,data,bytes,&options) && u32(a.ctx+28)==1);closed(&a);}
+    fresh(&a);options=(Options){0,14,&ca,1};CHECK(video_mp4_open(a.ctx,data,bytes,&options) && u32(a.ctx+100)==1);video_mp4_close(a.ctx);closed(&a);
     fresh(&a);options=(Options){0,0,&ca,0};CHECK(!video_mp4_open(a.ctx,data,bytes,&options) && u32(a.ctx+28)==1);closed(&a);
     fresh(&a);CHECK(!video_mp4_open(a.ctx,0,bytes,0) && u32(a.ctx+28)==1);closed(&a);
     fresh(&a);CHECK(!video_mp4_open(a.ctx,data,7,0) && u32(a.ctx+28)==1);closed(&a);
@@ -152,14 +152,14 @@ int main(int argc,char**argv){
         printf("{\"result\":\"rejected\",\"error\":%u}\n",u32(c.ctx+28));guards(&c);video_mp4_close(c.ctx);video_mp4_close(c.ctx);guards(&c);for(i=0;i<8192;++i)CHECK(!c.ctx[i]);free(data);return 1;
     }
     CHECK(!video_mp4_open(c.ctx,data,length,&options));guards(&c);
-    count=u32(c.ctx+56);config_size=u32(c.ctx+96);CHECK(count<=1048576 && config_size>=7 && config_size<=8207);
-    CHECK(u64(c.ctx+88)>=(uintptr_t)data && u64(c.ctx+88)+config_size<=(uintptr_t)data+length);
+    count=u32(c.ctx+56);config_size=u32(c.ctx+96);CHECK(count<=1048576 && config_size<=8207 && (config_size>=4 || (!config_size && u32(c.ctx+100)==3 && !u64(c.ctx+88))));
+    CHECK(!config_size || u64(c.ctx+88)>=(uintptr_t)data && u64(c.ctx+88)+config_size<=(uintptr_t)data+length);
     ranks=malloc(((size_t)count+1)*4);CHECK(ranks);
     for(i=0;i<count;++i)ranks[i]=UINT32_MAX;
     for(i=0;i<count;++i){unsigned index=u32((const unsigned char*)(uintptr_t)u64(c.ctx+184)+i*4);CHECK(index<count && ranks[index]==UINT32_MAX);ranks[index]=i;}
-    printf("{\"result\":\"opened\",\"count\":%u,\"track_id\":%u,\"video_tracks\":%u,\"media_scale\":%u,\"movie_scale\":%u,\"gap_ns\":%llu,\"edit_end_ns\":%llu,\"codec\":%u,\"rotation\":%u,\"config\":\"",count,u32(c.ctx+112),u32(c.ctx+116),u32(c.ctx+104),u32(c.ctx+108),(unsigned long long)u64(c.ctx+160),(unsigned long long)u64(c.ctx+176),u32(c.ctx+100),u32(c.ctx+336));
+    printf("{\"result\":\"opened\",\"count\":%u,\"track_id\":%u,\"video_tracks\":%u,\"media_scale\":%u,\"movie_scale\":%u,\"gap_ns\":%llu,\"edit_end_ns\":%llu,\"codec\":%u,\"rotation\":%u,\"color\":[%u,%u,%u],\"config\":\"",count,u32(c.ctx+112),u32(c.ctx+116),u32(c.ctx+104),u32(c.ctx+108),(unsigned long long)u64(c.ctx+160),(unsigned long long)u64(c.ctx+176),u32(c.ctx+100),u32(c.ctx+336),u32(c.ctx+424),u32(c.ctx+428),u32(c.ctx+432));
     for(i=0;i<config_size;++i)printf("%02x",((const unsigned char*)(uintptr_t)u64(c.ctx+88))[i]);puts("\"}");
-    out=fopen(argv[2],"wb");CHECK(out);{uint32_t header[]={0x31415048,config_size,count,0};CHECK(fwrite(header,16,1,out)==1 && fwrite((const void*)(uintptr_t)u64(c.ctx+88),config_size,1,out)==1);}
+    out=fopen(argv[2],"wb");CHECK(out);{uint32_t header[]={0x31415048,config_size,count,0};CHECK(fwrite(header,16,1,out)==1 && (!config_size || fwrite((const void*)(uintptr_t)u64(c.ctx+88),config_size,1,out)==1));}
     memset(&packet,0xa7,sizeof(packet));
     while((result=video_mp4_next(c.ctx,&packet))==1){
         uint32_t size=(uint32_t)packet.size;CHECK(n<count && packet.index==n && packet.epoch==1);CHECK(packet.data>=data && packet.size<=(uint64_t)length && packet.data<=data+length-packet.size);CHECK(packet.duration && packet.duration<=INT64_MAX);

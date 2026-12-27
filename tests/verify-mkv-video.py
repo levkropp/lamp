@@ -8,7 +8,7 @@ from pathlib import Path
 import platform
 import subprocess
 from lamp_test import MACOS, ROOT, WINDOWS, compile_c, mac_library, native_object, out_dir
-from mkv_video_fixtures import cases, hevc_cases, movie, picture, rejects, rotation_cases, track_cases
+from mkv_video_fixtures import cases, color_cases, hevc_cases, movie, picture, rejects, rotation_cases, track_cases
 
 
 
@@ -78,6 +78,9 @@ def main():
         else:
             assert code == 0 and actual[1:-1] == packets and (actual[0]['track_id'], actual[0]['codec']) == wanted, (name, actual[:1])
         codecs.append(dict(name=name, accepted=wanted is not None))
+    for name, (data, packets), wanted in color_cases():
+        code, actual = invoke(oracle, save('color-'+name, data), work/'color.hpa')
+        assert code == 0 and actual[1:-1] == packets and actual[0]['color'] == wanted, (name, actual[:1], wanted)
     path = save('track-missing', movie([picture(0, key=True)])[0])
     assert invoke(oracle, path, work/'x.hpa', 2) == (1, [dict(result='rejected', error=2)])
     print(f'{len(models)} layouts / {sum(m["packets"] for m in models)} packets, {len(tracks)} selections, {len(refused)+1} refusals, {len(turns)} rotations, {len(codecs)} codec choices', flush=True)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native Mac H.264 and HEVC decoding: exact images, timestamps, ownership and failures.
+"""Native Mac H.264, HEVC, VP9 and AV1 decoding: exact images, timestamps, ownership and failures.
 
 Known encoded files are compared with independent FFmpeg decodes. Malformed or
 unsupported inputs must be refused by the shared parser before VideoToolbox
@@ -23,7 +23,7 @@ from lamp_test import ROOT, compile_c, mac_library
 
 GENERATED = ROOT/'tests/generated'
 KINDS = ['h264-file', 'h264-reference', 'h264-profile', 'h264-b', 'h264-packet', 'mp4-video', 'mp4-play']
-INPUT_ERROR = b'Unsupported, malformed or inaccessible H.264 or HEVC'
+INPUT_ERROR = b'Unsupported, malformed or inaccessible video.'
 TURNS = {'rotated-90': 90, 'rotated-180': 180, 'rotated-270': 270}
 
 
@@ -97,6 +97,49 @@ def hevc_fixtures(folder):
     return sorted(x for x in folder.iterdir() if x.suffix in ('.mp4', '.mov', '.mkv'))
 
 
+COLORS = {'hlg': ['ITU_R_2020', 'ITU_R_2100_HLG', 'ITU_R_2020'], 'pq': ['ITU_R_2020', 'SMPTE_ST_2084_PQ', 'ITU_R_2020']}
+
+
+def open_fixtures(folder):
+    """libvpx VP9 and SVT-AV1 files in WebM, Matroska and MP4."""
+    folder.mkdir(parents=True, exist_ok=True)
+    if (folder/'complete').exists():
+        return sorted(x for x in folder.iterdir() if x.suffix in ('.webm', '.mkv', '.mp4'))
+    source = lambda size='320x180', d=2: ['-f', 'lavfi', '-i', f'testsrc2=size={size}:rate=30:d={d}']
+    vpx = ['-c:v', 'libvpx-vp9', '-b:v', '400k', '-cpu-used', '4']
+    svt = ['-c:v', 'libsvtav1', '-preset', '10']
+    ten, eight = ['-pix_fmt', 'yuv420p10le'], ['-pix_fmt', 'yuv420p']
+    hdr = lambda transfer: ['-vf', f'format=yuv420p10le,setparams=color_primaries=bt2020:color_trc={transfer}:colorspace=bt2020nc']
+    sound = ['-f', 'lavfi', '-i', 'sine=d=2', '-c:a', 'libopus']
+    jobs = [
+        ('vp9-altref.webm', source(), vpx, ['-auto-alt-ref', '1', '-lag-in-frames', '25', *eight]), ('vp9-altref.mp4', source(), vpx, ['-auto-alt-ref', '6', '-lag-in-frames', '25', *eight]),
+        ('vp9-keys.webm', source(), vpx, ['-g', '12', *eight]), ('vp9-realtime.webm', source(), vpx, ['-deadline', 'realtime', '-lag-in-frames', '0', '-error-resilient', '1', *eight]),
+        ('vp9-ten.webm', source(), vpx, ['-profile:v', '2', *ten]), ('vp9-ten.mp4', source(), vpx, ['-profile:v', '2', *ten]),
+        ('vp9-lossless.webm', source(d=1), vpx, ['-lossless', '1', *eight]), ('vp9-tiles.webm', source('1280x720', 1), vpx, ['-tile-columns', '2', '-row-mt', '1', *eight]),
+        ('vp9-full-range.webm', source(d=1), vpx, ['-vf', 'scale=out_range=full', '-color_range', 'pc', *eight]), ('vp9-opus.webm', source()+sound[:4], vpx, [*sound[4:], *eight]),
+        ('vp9-vfr.webm', source(), vpx, ['-vf', "setpts='(N+15*floor(N/20))/(30*TB)'", '-fps_mode', 'vfr', *eight]),
+        ('vp9-odd.webm', source('322x182', 1), vpx, ['-vf', 'format=yuv444p,crop=321:181:0:0:exact=1,format=yuv420p']),
+        ('vp9-hlg.webm', source(d=1), vpx, ['-profile:v', '2', *ten, *hdr('arib-std-b67')]), ('vp9-pq.mp4', source(d=1), vpx, ['-profile:v', '2', *ten, *hdr('smpte2084')]),
+        ('av1-plain.mkv', source(), svt, eight), ('av1-plain.mp4', source(), svt, eight), ('av1-slow.mkv', source(), ['-c:v', 'libsvtav1', '-preset', '5'], eight),
+        ('av1-keys.mp4', source(), svt, ['-g', '12', *eight]), ('av1-ten.mkv', source(), svt, ten), ('av1-ten.mp4', source(), svt, ten),
+        ('av1-grain.mkv', ['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=30:d=2,noise=alls=20:allf=t'], svt, ['-svtav1-params', 'film-grain=20', *eight]),
+        ('av1-tiles.mp4', source('1280x720', 1), svt, ['-svtav1-params', 'tile-columns=2:tile-rows=1', *eight]),
+        ('av1-low-delay.webm', source(), svt, ['-svtav1-params', 'pred-struct=1:keyint=30', *eight]), ('av1-opus.webm', source()+sound[:4], svt, [*sound[4:], *eight]),
+        ('av1-full-range.mkv', source(d=1), svt, ['-vf', 'scale=out_range=full', '-color_range', 'pc', *eight]),
+        ('av1-odd.mkv', source('322x182', 1), svt, ['-vf', 'format=yuv444p,crop=321:181:0:0:exact=1,format=yuv420p']),
+        ('av1-hlg.mkv', source(d=1), svt, [*ten, *hdr('arib-std-b67')]), ('av1-pq.mp4', source(d=1), svt, [*ten, *hdr('smpte2084')])]
+
+    def make(job):
+        name, inputs, codec, options = job
+        r = call('ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *inputs, *codec, *options, folder/name, env=dict(os.environ, SVT_LOG='0'))
+        return None if r.returncode == 0 else (name, r.stderr[-300:].decode())
+    with ThreadPoolExecutor(3) as pool:
+        failed = [x for x in pool.map(make, jobs) if x]
+    assert not failed, failed
+    (folder/'complete').write_text('')
+    return sorted(x for x in folder.iterdir() if x.suffix in ('.webm', '.mkv', '.mp4'))
+
+
 def nv12(source, work, name):
     """Independent reference in the stream's own range, honoring exact crops:
     NV12, or P010 for ten bits. -> bytes, width, height, pictures, codec, format"""
@@ -115,6 +158,13 @@ def nv12(source, work, name):
            '-pix_fmt', stream['pix_fmt'], '-f', 'rawvideo', planar)
     data = planar.read_bytes()
     planar.unlink()
+    if w % 2 or h % 2:   # chroma rounds up; plain interleaving is all this does
+        ffmpeg('-noautorotate', '-i', source, '-map', '0:v:0', '-fps_mode', 'passthrough', '-pix_fmt', 'nv12', '-f', 'rawvideo', planar)
+        data = planar.read_bytes()
+        planar.unlink()
+        size = w*h+2*((w+1)//2)*((h+1)//2)
+        assert data and len(data) % size == 0
+        return data, w, h, len(data)//size, codec, 'nv12'
     size = w*h*3//2
     assert data and len(data) % size == 0
     result = bytearray(len(data))
@@ -165,7 +215,9 @@ def main():
         return 'mkv-video', target
     with ThreadPoolExecutor(4) as pool:
         inputs += pool.map(remux, originals)
-    inputs += [('hevc', x) for x in hevc_fixtures(GENERATED/'hevc')]
+    with ThreadPoolExecutor(2) as pool:
+        made = [pool.submit(f, GENERATED/n) for f, n in ((hevc_fixtures, 'hevc'), (open_fixtures, 'vp9-av1'))]
+        inputs += [(n, x) for n, m in zip(('hevc', 'vp9-av1'), made) for x in m.result()]
 
     def exact(item):
         kind, source = item
@@ -202,6 +254,8 @@ def main():
         assert r.returncode == 0, (source.name, r.stderr[-400:])
         data = json.loads(r.stdout)
         shown = data.pop('pictures')
+        for tag, wanted in COLORS.items():
+            assert tag not in source.stem.split('-') or data['colors'] == wanted, (source.name, data['colors'])
         if source.suffix == '.h264':
             assert all(x == [0, 0] for x in shown) and data['end'] == 0, source.name
         else:
@@ -251,6 +305,15 @@ def main():
         if ' '+codec[1]+' ' not in encoders:
             continue
         ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=192x112:rate=24', '-frames:v', '4', *codec, path)
+        refuse(name, path)
+    # Sizes that change inside the stream, and super-resolution, which the A18
+    # Pro's decoder gets wrong. Refused before any output.
+    for name, options in [('av1-superres.mkv', ['-c:v', 'libsvtav1', '-preset', '10', '-pix_fmt', 'yuv420p', '-svtav1-params', 'superres-mode=1:superres-denom=12']),
+                          ('av1-resized.mkv', ['-c:v', 'libsvtav1', '-preset', '10', '-pix_fmt', 'yuv420p', '-svtav1-params', 'resize-mode=1:resize-denom=12']),
+                          ('vp9-444.webm', ['-c:v', 'libvpx-vp9', '-cpu-used', '8', '-pix_fmt', 'yuv444p']), ('vp9-12.webm', ['-c:v', 'libvpx-vp9', '-cpu-used', '8', '-pix_fmt', 'yuv420p12le']),
+                          ('vp8.webm', ['-c:v', 'libvpx', '-pix_fmt', 'yuv420p'])]:
+        path = work/name
+        ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=30:d=0.5', *options, path)
         refuse(name, path)
     # The checker, not the container, must notice what changed inside.
     source = GENERATED/'hevc/hevc-closed.mp4'
@@ -336,7 +399,7 @@ def main():
     print(f'{len(failures)} refusals and controlled failures', flush=True)
 
     sources = ['src/mac/video.s', 'src/mac/cli_video.inc', 'src/mac/bridge.s', 'src/mac/platform.s', 'src/h264.s',
-               'src/video_mp4.s', 'src/video_mkv.s', 'src/video_mp4_h264.s', 'src/hevc.s', 'tests/mac-video-oracle.c', 'tests/verify-macos-video.py']
+               'src/video_mp4.s', 'src/video_mkv.s', 'src/video_mp4_h264.s', 'src/hevc.s', 'src/vp9.s', 'src/av1.s', 'tests/mac-video-oracle.c', 'tests/verify-macos-video.py']
     report = dict(result='passed', platform=platform.platform(), machine=platform.machine(),
                   reference=call('ffmpeg', '-version').stdout.decode().splitlines()[0],
                   scope='Shared assembly demuxing/parsing with VideoToolbox decoding: CPU-visible NV12/P010, metadata and ownership. No window, audio clock, latency or power measurement.',

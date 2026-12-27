@@ -331,7 +331,7 @@ ENDFN vm_record
 
 # RCX=new/closed8192B ctx,RDX=mapped bytes,R8=size,R9=optional24B options:
 # {video ordinal:u32,codecs:u32,cancelDWORD*:u64,epoch:u64}. ordinal0=default.
-# codecs 0 selects AVC only; VM_ACCEPT_HEVC also accepts HEVC. VM_CODEC tells.
+# codecs 0 selects AVC only; VM_ACCEPT_ bits also accept others. VM_CODEC tells.
 # Borrow input until close.1success/0failure; initialized failures need close.
 FN video_mp4_open
     push rbx
@@ -360,7 +360,7 @@ FN video_mp4_open
     test rbp, rbp
     jz .Lvm_open_input
     mov eax, [rbp+4]
-    test eax, ~VM_ACCEPT_HEVC
+    test eax, ~VM_ACCEPT_ALL
     jnz .Lvm_open_bad
     mov [rbx+VM_ACCEPT], eax
     mov eax, [rbp]

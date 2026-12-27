@@ -1,7 +1,8 @@
-// Native H.264 and HEVC decoding for macOS: the shared assembly reads MP4/MOV,
-// Matroska or H.264 Annex B and checks every picture; VideoToolbox decodes it.
-// One owner thread. Output is in display order: H.264 follows the shared parser's
-// epoch and picture order, HEVC the container's presentation order.
+// Native H.264, HEVC, VP9 and AV1 decoding for macOS: the shared assembly reads
+// MP4/MOV, Matroska or H.264 Annex B and checks every picture; VideoToolbox
+// decodes it. One owner thread. Output is in display order: H.264 follows the
+// shared parser's epoch and picture order, the others the container's
+// presentation order.
 // See docs/macos-video.md.
 .include "mac.inc"
 .include "layouts.inc"
@@ -78,16 +79,20 @@ FN _lamp_video_open
     cbnz w0, open_input
     ADR x9, parser
     ldr x9, [x9, #HP_FRAMES]
-    ADR x10, hevc
-    ldr x10, [x10, #HV_PICTURES] // only one of them counts
+    ADR x10, checker
+    ldr x10, [x10, #PK_PICTURES] // only one of them counts
     orr x9, x9, x10
     cbz x9, open_input
     PUT x9, _lamp_video_inputs
     b 5f
     // Playback reads parameter sets only: avcC, or the first Annex B picture.
+    // VP9, and sometimes AV1, tells its size in the first picture only.
 4:  GET w9, _lamp_video_timed
-    cbnz w9, 5f
-    bl next_parsed
+    cbz w9, 1f
+    GET w9, _lamp_video_codec
+    cmp w9, #VM_VP9
+    b.lo 5f
+1:  bl next_parsed
     cmp w0, #1
     b.ne open_input
 5:  bl measure_end
@@ -127,7 +132,7 @@ FN _lamp_video_rewind
 
 // Continue decoding so that the picture shown at a time (ns) can be produced:
 // restart at the last container sync sample composed at or before it, when that
-// sample really is an IDR picture, or for HEVC any random access picture;
+// sample really is an IDR or key picture, or for HEVC any random access picture;
 // otherwise at the first picture. Pictures that
 // end by the target, except the last of all, only serve later references and do
 // not come out. -> 1/0
@@ -166,21 +171,20 @@ FN _lamp_video_seek
     ldp x0, x1, [x21]
     GET w9, _lamp_video_codec
     cmp w9, #VM_HEVC
-    b.eq 2f
+    b.hs 2f
     bl first_slice_type
     cmp w0, #5
     csel w22, w23, w22, eq
     b 3f
 2:  mov x2, x1
     mov x1, x0
-    ADR x0, hevc
-    bl _hevc_packet
-    ADR x9, hevc
-    str wzr, [x9, #HV_ERROR] // a bad candidate is only passed over
+    bl check_unit
+    ADR x9, checker
+    str wzr, [x9, #PK_ERROR] // a bad candidate is only passed over
     cmp w0, #1
     b.ne 3f
-    ldr w9, [x9, #HV_FLAGS]
-    tst w9, #HV_IRAP
+    ldr w9, [x9, #PK_FLAGS]
+    tst w9, #PK_IRAP
     csel w22, w23, w22, ne
 3:  add w23, w23, #1
     b 1b
@@ -280,8 +284,8 @@ FN _lamp_video_close
     PUT wzr, _lamp_video_codec
     PUT wzr, _lamp_video_depth
     PUT wzr, _lamp_video_rotation
-    ADR x9, hevc
-    str xzr, [x9, #HV_PICTURES]
+    ADR x9, checker
+    str xzr, [x9, #PK_PICTURES]
     PUT wzr, at_end
     PUT wzr, pending
     PUT wzr, failure
@@ -394,7 +398,7 @@ open_parser:
     b.ne 1b
 2:  mov w10, #1
     PUT w10, _lamp_video_timed
-    mov x9, #VM_ACCEPT_HEVC
+    mov x9, #VM_ACCEPT_ALL
     lsl x9, x9, #32
     str x9, [sp] // first supported enabled video track
     ADR x9, _lamp_video_cancel
@@ -417,7 +421,7 @@ reset_mp4:
     mov x0, x19
     GET w9, _lamp_video_codec
     cmp w9, #VM_HEVC
-    b.eq reset_hevc
+    b.hs reset_hevc
     ADR x1, parser
     bl _video_mp4_h264_reset
     b 3f
@@ -429,16 +433,18 @@ reset_hevc:
     add x1, x1, #1
     bl _video_mp4_rewind
     cbz w0, 3f
-    ADR x20, hevc
-    ldr x21, [x20, #HV_PICTURES] // counts across restarts, like the parser's
+    ADR x20, checker
+    ldr x21, [x20, #PK_PICTURES] // counts across restarts, like the parser's
     mov x0, x20
     ldr x1, [x19, #VM_CONFIG]
     ldr w2, [x19, #VM_CONFIG_BYTES]
-    bl _hevc_open
+    GET w9, _lamp_video_codec
+    ADR x10, checker_opens
+    add x10, x10, w9, uxtw #3
+    ldr x10, [x10, #-(VM_HEVC * 8)]
+    blr x10
     cbz w0, 3f
-    str x21, [x20, #HV_PICTURES]
-    ldr w9, [x20, #HV_DEPTH]
-    PUT w9, _lamp_video_depth
+    str x21, [x20, #PK_PICTURES]
     b 3f
 open_annex:
     mov w9, #VM_AVC
@@ -460,7 +466,7 @@ next_parsed:
     cbz w9, 1f
     GET w9, _lamp_video_codec
     cmp w9, #VM_HEVC
-    b.eq 3f
+    b.hs 3f
     ADR x0, mp4
     ADR x1, parser
     ADR x2, packet
@@ -479,34 +485,42 @@ next_parsed:
     ldr w9, [x19, #PACKET_FLAGS]
     tst w9, #VM_EMPTY
     b.ne 4b
-    ADR x0, hevc
     ldp x1, x2, [x19]
-    bl _hevc_packet
+    bl check_unit
     cmp w0, #1
     b.ne 2b
     // Decoding starts at a random access picture. Leading pictures that refer to
     // something before it cannot be decoded: H.265 8.1.3 says to leave them out.
-    ADR x9, hevc
-    ldr w10, [x9, #HV_FLAGS]
+    ADR x9, checker
+    ldr w10, [x9, #PK_FLAGS]
     GET w11, first_index
     cmn w11, #1
     b.ne 5f
-    tst w10, #HV_IRAP
+    tst w10, #PK_IRAP
     b.eq 7f
     ldr w11, [x19, #PACKET_INDEX]
     PUT w11, first_index
-    orr w10, w10, #HV_BLA // the same rule as after a broken link
-5:  tst w10, #HV_IRAP
+    orr w10, w10, #PK_BLA // the same rule as after a broken link
+5:  tst w10, #PK_IRAP
     b.eq 6f
-    ubfx w11, w10, #2, #1 // HV_BLA
+    ubfx w11, w10, #2, #1 // PK_BLA
     PUT w11, drop_leading
 6:  GET w11, drop_leading
-    ubfx w12, w10, #3, #1 // HV_RASL
+    ubfx w12, w10, #3, #1 // PK_RASL
     and w11, w11, w12
     PUT w11, undecodable
     b 2b
 7:  mov w0, #-1
     b 2b
+
+// data x1, bytes x2 -> the codec's checker's result
+check_unit:
+    ADR x0, checker
+    GET w9, _lamp_video_codec
+    ADR x10, checker_packets
+    add x10, x10, w9, uxtw #3
+    ldr x10, [x10, #-(VM_HEVC * 8)]
+    br x10
 
 // The display end in nanoseconds, from the container index alone (Annex B
 // has no timestamps: 0). Reads no compressed payload. -> 1/0
@@ -557,7 +571,7 @@ make_session:
     ENTER 64
     GET w9, _lamp_video_codec
     cmp w9, #VM_HEVC
-    b.eq session_hevc
+    b.hs session_checked
     ADR x19, parser
     ADR x9, geometry
     ldp w10, w11, [x19, #HP_VISIBLE_W]
@@ -589,16 +603,21 @@ make_session:
     cbnz w0, 8f
     ldr w10, [x19, #HP_FULL_RANGE]
     b session_output
-session_hevc:
-    ADR x19, hevc
+session_checked:
+    ADR x19, checker
     ADR x9, geometry
-    ldp w10, w11, [x19, #HV_VISIBLE_W]
+    ldp w10, w11, [x19, #PK_VISIBLE_W]
     stp w10, w11, [x9]
-    ldp w10, w11, [x19, #HV_WIDTH]
+    ldp w10, w11, [x19, #PK_WIDTH]
     stp w10, w11, [x9, #8]
-    ldp w10, w11, [x19, #HV_LEFT] // left, top
+    ldp w10, w11, [x19, #PK_LEFT] // left, top
     stp w10, w11, [x9, #16]
     str xzr, [x9, #24] // containers carry the times
+    ldr w9, [x19, #PK_DEPTH]
+    PUT w9, _lamp_video_depth
+    GET w9, _lamp_video_codec
+    cmp w9, #VM_HEVC
+    b.ne session_atoms
     ADR x2, set_pointers
     ADR x3, set_sizes
     add x9, x19, #HV_SETS
@@ -624,6 +643,11 @@ session_hevc:
     ldr x9, [x9]
     cmp x0, x9
     cset w10, eq
+    b session_output
+session_atoms:
+    bl describe
+    cbnz w0, 8f
+    mov w10, w1
 session_output: // w10 = full range
     mov w9, #0x3076 // '420v'
     mov w11, #0x3066 // '420f'
@@ -696,6 +720,186 @@ session_output: // w10 = full range
 9:  LEAVE
     ret
 
+// Format description of VP9 or AV1: the configuration box as MP4 stores it, and
+// colors from the stream, or from the container where the stream has none.
+// -> w0 0 or an error, w1 full range
+describe:
+    ENTER 32
+    ADR x19, checker
+    ADR x20, mp4
+    ldr w24, [x20, #VM_PRIMARIES]
+    ldr w25, [x20, #VM_TRANSFER]
+    ldr w26, [x20, #VM_MATRIX]
+    ldr x21, [x20, #VM_CONFIG]
+    ldr w22, [x20, #VM_CONFIG_BYTES]
+    GET w9, _lamp_video_codec
+    cmp w9, #VM_AV1
+    b.eq 4f
+    // VP9. A WebM file has no such box: write one from the first key frame.
+    mov w0, #0x3039
+    movk w0, #0x7670, lsl #16 // 'vp09' ships with the system but is opt-in
+    bl _VTRegisterSupplementalVideoDecoderIfAvailable
+    ldr w27, [x19, #VP_FULL_RANGE]
+    cbnz x21, 2f
+    mov w9, #1 // version 1, no flags
+    str w9, [sp]
+    ldr w9, [x19, #VP_PROFILE]
+    strb w9, [sp, #4]
+    ldp w10, w11, [x19, #PK_WIDTH]
+    mul w10, w10, w11
+    mov w11, #2228224
+    cmp w10, w11
+    mov w9, #41
+    mov w10, #51
+    csel w9, w9, w10, ls
+    strb w9, [sp, #5]
+    ldr w9, [x19, #PK_DEPTH]
+    lsl w9, w9, #4
+    orr w9, w9, #2 // 4:2:0
+    orr w9, w9, w27
+    strb w9, [sp, #6]
+    mov w10, #2 // unspecified
+    cmp w24, #0
+    csel w9, w24, w10, ne
+    strb w9, [sp, #7]
+    cmp w25, #0
+    csel w9, w25, w10, ne
+    strb w9, [sp, #8]
+    cmp w26, #0
+    csel w9, w26, w10, ne
+    strb w9, [sp, #9]
+    strh wzr, [sp, #10]
+    mov x21, sp
+    mov w22, #12
+    b 3f
+2:  cbnz w24, 3f // no color box: its own fields
+    ldrb w24, [x21, #7]
+    ldrb w25, [x21, #8]
+    ldrb w26, [x21, #9]
+3:  cmp w26, #0
+    mov w9, #2
+    ccmp w26, w9, #4, ne
+    b.ne 5f
+    ldr w9, [x19, #VP_MATRIX] // the frame header names the matrix at least
+    ADR x10, vp9_matrices
+    ldrb w26, [x10, w9, uxtw]
+    b 5f
+4:  ldr w27, [x19, #AV_FULL_RANGE]
+    ldp w9, w10, [x19, #AV_PRIMARIES]
+    ldr w11, [x19, #AV_MATRIX]
+    cmp w9, #2
+    csel w24, w24, w9, eq
+    cmp w10, #2
+    csel w25, w25, w10, eq
+    cmp w11, #2
+    csel w26, w26, w11, eq
+5:  mov x0, #0
+    mov x1, x21
+    mov w2, w22
+    bl _CFDataCreate
+    mov x21, x0
+    GET w9, _lamp_video_codec
+    ADR x1, box_vpcc
+    ADR x10, box_av1c
+    cmp w9, #VM_AV1
+    csel x1, x10, x1, eq
+    mov x0, #0
+    mov w2, #0x0100
+    movk w2, #0x0800, lsl #16 // UTF-8
+    bl _CFStringCreateWithCString
+    mov x22, x0
+    bl new_dictionary
+    mov x23, x0
+    bl new_dictionary
+    mov x20, x0
+    mov w28, #-1
+    cbz x21, 9f
+    cbz x22, 9f
+    cbz x23, 9f
+    cbz x20, 9f
+    mov x0, x23
+    mov x1, x22
+    mov x2, x21
+    bl _CFDictionarySetValue
+    GOT x1, _kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms
+    ldr x1, [x1]
+    mov x0, x20
+    mov x2, x23
+    bl _CFDictionarySetValue
+    mov w0, w24
+    bl _CVColorPrimariesGetStringForIntegerCodePoint
+    mov x2, x0
+    GOT x1, _kCMFormatDescriptionExtension_ColorPrimaries
+    mov w0, w24
+    bl set_color
+    mov w0, w25
+    bl _CVTransferFunctionGetStringForIntegerCodePoint
+    mov x2, x0
+    GOT x1, _kCMFormatDescriptionExtension_TransferFunction
+    mov w0, w25
+    bl set_color
+    mov w0, w26
+    bl _CVYCbCrMatrixGetStringForIntegerCodePoint
+    mov x2, x0
+    GOT x1, _kCMFormatDescriptionExtension_YCbCrMatrix
+    mov w0, w26
+    bl set_color
+    cbz w27, 6f
+    GOT x1, _kCMFormatDescriptionExtension_FullRangeVideo
+    ldr x1, [x1]
+    GOT x2, _kCFBooleanTrue
+    ldr x2, [x2]
+    mov x0, x20
+    bl _CFDictionarySetValue
+6:  GET w9, _lamp_video_codec
+    mov w1, #0x3039
+    movk w1, #0x7670, lsl #16 // 'vp09'
+    mov w10, #0x3031
+    movk w10, #0x6176, lsl #16 // 'av01'
+    cmp w9, #VM_AV1
+    csel w1, w10, w1, eq
+    mov x0, #0
+    ldp w2, w3, [x19, #PK_WIDTH]
+    mov x4, x20
+    ADR x5, format
+    bl _CMVideoFormatDescriptionCreate
+    mov w28, w0
+9:  mov x0, x21
+    bl release
+    mov x0, x22
+    bl release
+    mov x0, x23
+    bl release
+    mov x0, x20
+    bl release
+    mov w0, w28
+    mov w1, w27
+    LEAVE
+    ret
+
+// dictionary x20: key *x1 = string x2, unless code point w0 is not specified
+set_color:
+    cbz x2, 1f
+    cbz w0, 1f
+    cmp w0, #2
+    b.eq 1f
+    ldr x1, [x1]
+    mov x0, x20
+    b _CFDictionarySetValue
+1:  ret
+
+new_dictionary:
+    mov x0, #0
+    mov x1, #0
+    GOT x2, _kCFTypeDictionaryKeyCallBacks
+    GOT x3, _kCFTypeDictionaryValueCallBacks
+    b _CFDictionaryCreateMutable
+
+release:
+    cbz x0, 1f
+    b _CFRelease
+1:  ret
+
 // Wait for pictures submitted without waiting for each. -> 1, or 0 when any of
 // them failed
 finish_streaming:
@@ -742,8 +946,8 @@ decoded_callback:
 1:  LEAVE
     ret
 
-// Submit the parsed picture. An HEVC packet already has the form VideoToolbox
-// takes, including any units of other layers. H.264 sends its slices, with four-byte lengths instead of start codes. The parser's padding after the last slice is not part of a NAL
+// Submit the parsed picture. HEVC, VP9 and AV1 packets already have the form
+// VideoToolbox takes, including HEVC units of other layers. H.264 sends its slices, with four-byte lengths instead of start codes. The parser's padding after the last slice is not part of a NAL
 // unit, whose final byte is never zero. w0=1 streams a picture that only later
 // pictures need: no output and no waiting. -> 1/0
 submit:
@@ -751,7 +955,7 @@ submit:
     mov w27, w0
     GET w9, _lamp_video_codec
     cmp w9, #VM_HEVC
-    b.ne 1f
+    b.lo 1f
     ADR x9, packet
     ldp x23, x21, [x9]
     b submit_block
@@ -891,7 +1095,7 @@ next_loop:
     ldr w22, [x21]
     GET w9, _lamp_video_codec
     cmp w9, #VM_HEVC
-    b.ne 1f
+    b.lo 1f
     bl due_picture
     mov x23, x0
     cbnz x0, next_take
@@ -927,7 +1131,7 @@ next_parsed_ready:
     cbz w22, next_decode
     GET w9, _lamp_video_codec
     cmp w9, #VM_HEVC
-    b.eq next_decode
+    b.hs next_decode
     ldr x9, [x19, #HP_EPOCH]
     ldr x10, [x20, #VQ_EPOCH]
     cmp x9, x10
@@ -948,7 +1152,7 @@ next_decode:
     mov w25, #0
     GET w26, _lamp_video_codec
     cmp w26, #VM_HEVC
-    b.ne 3f
+    b.lo 3f
     GET w9, undecodable
     cbz w9, 3f
     mov w25, #1
@@ -962,12 +1166,12 @@ next_decode:
     b.gt 1f
     mov w25, #1
     ldr w9, [x19, #HP_FRAME_REF]
-    ADR x10, hevc
-    ldr w10, [x10, #HV_FLAGS]
+    ADR x10, checker
+    ldr w10, [x10, #PK_FLAGS]
     mvn w10, w10
-    and w10, w10, #HV_DISPOSABLE
+    and w10, w10, #PK_DISPOSABLE
     cmp w26, #VM_HEVC
-    csel w9, w10, w9, eq
+    csel w9, w10, w9, hs
     cbz w9, 2f
 1:  GET x9, _lamp_video_deadline
     cbz x9, 4f
@@ -981,11 +1185,11 @@ next_decode:
     bl submit
     cbz w0, next_decoder_bad
 2:  PUT wzr, pending
-    mov x23, #1 // HEVC: one epoch, ordered by the container's index
+    mov x23, #1 // not H.264: one epoch, ordered by the container's index
     ADR x9, packet
     ldr w24, [x9, #PACKET_INDEX]
     cmp w26, #VM_HEVC
-    b.eq 5f
+    b.hs 5f
     ldr x23, [x19, #HP_EPOCH]
     ldrsw x24, [x19, #HP_OUTPUT_POC]
     // Output order may never step back within an epoch.
@@ -1114,8 +1318,8 @@ next_return:
     LEAVE
     ret
 
-// The queued HEVC picture that comes next in the container's presentation order,
-// w22 = queued. Empty samples, and those before the starting picture, have no
+// The queued picture that comes next in the container's presentation order, for
+// every codec but H.264. w22 = queued. Empty samples, and those before the starting picture, have no
 // turn. A picture not decoded yet keeps its turn. -> x0 item, or 0
 due_picture:
     ADR x9, mp4
@@ -1259,11 +1463,14 @@ FN _lamp_video_copy
     lsl x9, x23, x28
     add x26, x26, x9
     ldr w9, [x22, #4]
+    add w9, w9, w25 // VP9 and AV1 allow odd sizes; chroma rounds up
     lsr w9, w9, w25
     str x9, [sp]
 2:  mov x0, x19
     mov x1, x26
     ldr w2, [x22]
+    add w2, w2, w25
+    bic w2, w2, w25
     lsl x2, x2, x28
     add x19, x19, x2
     add x21, x21, x2
@@ -1298,8 +1505,12 @@ FN _lamp_video_size
 FN _lamp_video_picture_bytes
     ADR x9, geometry
     ldp w10, w11, [x9]
-    umull x10, w10, w11
-    add x0, x10, x10, lsr #1
+    umull x0, w10, w11
+    add w10, w10, #1
+    and w10, w10, #~1
+    add w11, w11, #1
+    lsr w11, w11, #1
+    umaddl x0, w10, w11, x0
     GET w9, _lamp_video_depth
     cmp w9, #8
     cset w9, ne
@@ -1331,7 +1542,11 @@ FN _lamp_video_hardware
 2:  LEAVE
     ret
 
+.section __TEXT,__cstring,cstring_literals
+box_vpcc: .asciz "vpcC"
+box_av1c: .asciz "av1C"
 .section __TEXT,__const
+vp9_matrices: .byte 0, 6, 1, 6, 7, 9, 0, 0 // VP9 color_space -> CICP matrix
 .p2align 2
 container_boxes: // ftyp moov mdat free skip wide uuid pdin sidx styp
     .ascii "ftypmoovmdatfreeskipwideuuidpdinsidxstyp"
@@ -1339,6 +1554,8 @@ container_boxes: // ftyp moov mdat free skip wide uuid pdin sidx styp
 
 .data
 .p2align 3
+checker_opens: .quad _hevc_open, _vp9_open, _av1_open // from VM_HEVC on
+checker_packets: .quad _hevc_packet, _vp9_packet, _av1_packet
 .globl _lamp_video_picture, _lamp_video_show, _lamp_video_show_duration, _lamp_video_end
 .globl _lamp_video_inputs, _lamp_video_outputs, _lamp_video_cancel, _lamp_video_timed
 .globl _lamp_video_codec, _lamp_video_depth, _lamp_video_rotation, _lamp_video_deadline
@@ -1371,10 +1588,10 @@ in_flight: .long 0 // streamed pictures not finished yet
 have_time: .long 0
 _lamp_video_cancel: .long 0
 _lamp_video_timed: .long 0
-_lamp_video_codec: .long 0 // VM_AVC or VM_HEVC while open
+_lamp_video_codec: .long 0 // a VM_CODEC value while open
 _lamp_video_depth: .long 0 // bits per sample
 _lamp_video_rotation: .long 0 // clockwise degrees to display
-next_rank: .long 0 // HEVC: presentation position to show next
+next_rank: .long 0 // not H.264: presentation position to show next
 first_index: .long 0 // decode position where decoding started, -1 before that
 drop_leading: .long 0 // since the last random access picture
 undecodable: .long 0 // this picture
@@ -1384,7 +1601,7 @@ parser: .zero HP_BYTES
 mp4: .zero VM_BYTES
 packet: .zero 80
 .p2align 6
-hevc: .zero HV_BYTES
+checker: .zero PK_BYTES
 set_pointers: .zero HV_MAX_SETS * 8
 set_sizes: .zero HV_MAX_SETS * 8
 .p2align 6

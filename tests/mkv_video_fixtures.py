@@ -175,8 +175,20 @@ def cases():
             padding=rng.random() < .3, foreign=rng.random() < .3, cues=rng.random() < .3)
 
 
-def video(*projection):
-    return element(0xE0, uint(0xB0, 64)+uint(0xBA, 64)+element(0x7670, b''.join(projection)))
+def video(*projection, colour=None):
+    fields = uint(0xB0, 64)+uint(0xBA, 64)+(element(0x55B0, colour) if colour is not None else b'')
+    return element(0xE0, fields+(element(0x7670, b''.join(projection)) if projection else b''))
+
+
+def color_cases():
+    """(name, file and packets, CICP code points)."""
+    pictures = [picture(k*10, key=True) for k in range(3)]
+    for name, colour, wanted in [('all', uint(0x55B1, 9)+uint(0x55BA, 16)+uint(0x55BB, 9), [9, 16, 9]), ('matrix', uint(0x55B1, 1)+uint(0x55B9, 2), [0, 0, 1]),
+                                 ('empty', b'', [0, 0, 0]), ('huge', uint(0x55B1, 256)+uint(0x55BA, 255), [0, 255, 0])]:
+        yield name, movie(pictures, extra_entry=video(colour=colour)), wanted
+    yield 'none', movie(pictures), [0, 0, 0]
+    first = entry(1, codec=b'V_THEORA', extra=video(colour=uint(0x55B1, 9)))
+    yield 'other-track', movie(pictures, number=2, entries=first+entry(2)), [0, 0, 0]
 
 
 def rotation_cases():
@@ -208,6 +220,15 @@ def hevc_cases():
     yield 'hevc-not-accepted', one, 0, 0, None
     yield 'hevc-near', movie(pictures, entries=entry(1, codec=b'V_MPEGH/ISO/HEVX')), 0, 2, None
     yield 'avc', movie(pictures), 0, 2, (1, 1)
+    vp9 = movie(pictures, entries=entry(1, codec=b'V_VP9', private=None))
+    yield 'vp9', vp9, 0, 4, (1, 3)
+    yield 'vp9-private', movie(pictures, entries=entry(1, codec=b'V_VP9', private=b'\x01\x01\x02')), 0, 14, (1, 3)
+    yield 'vp9-not-accepted', vp9, 0, 10, None
+    yield 'vp8', movie(pictures, entries=entry(1, codec=b'V_VP8', private=None)), 0, 14, None
+    yield 'av1', movie(pictures, entries=entry(1, codec=b'V_AV1\0', private=b'\x81\0\0\0')), 0, 8, (1, 4)
+    yield 'av1-short', movie(pictures, entries=entry(1, codec=b'V_AV1', private=b'\x81\0\0')), 0, 14, None
+    yield 'av1-no-private', movie(pictures, entries=entry(1, codec=b'V_AV1', private=None)), 0, 14, None
+    yield 'av1-legacy', movie(pictures, number=2, entries=entry(1, codec=b'V_AV1', private=b'\x81\0\0\0')+entry(2)), 0, 0, (2, 1)
     both = entry(1, **hevc)+entry(2)
     yield 'hevc-first', movie(pictures, entries=both), 0, 2, (1, 2)
     yield 'hevc-skipped', movie(pictures, number=2, entries=both), 0, 0, (2, 1)

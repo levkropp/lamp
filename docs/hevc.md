@@ -12,7 +12,8 @@ programs do not play HEVC yet.
 
 Both use the Microsoft x64 convention, allocate nothing and have no global state.
 The configuration stays borrowed while the context is used. Errors are 1
-malformed, 2 unsupported and 3 limit. `src/hevc.inc` names the context fields.
+malformed, 2 unsupported and 3 limit. `src/hevc.inc` names the context fields; the [VP9 and AV1
+checkers](vp9-av1.md) share the common ones.
 
 [MP4](mp4-video.md) and [Matroska](mkv-video.md) select HEVC tracks only when the
 caller sets `VM_ACCEPT_HEVC` in their options, so existing callers keep choosing

@@ -6,6 +6,15 @@ vm_table_types:
     .long VM_STSC_TYPE,VM_STSC, VM_STCO_TYPE,VM_STCO
     .long VM_CO64_TYPE,VM_STCO, VM_STTS_TYPE,VM_STTS
     .long VM_CTTS_TYPE,VM_CTTS, VM_STSS_TYPE,VM_STSS, VM_STSD_TYPE,VM_STSD
+# Sample entries: type, configuration box, VM_ACCEPT bit, codec, least bytes.
+vm_entry_types:
+    .long VM_AVC1_TYPE,VM_AVCC_TYPE,0,VM_AVC,7
+    .long VM_AVC3_TYPE,VM_AVCC_TYPE,0,VM_AVC,7
+    .long VM_HVC1_TYPE,VM_HVCC_TYPE,VM_ACCEPT_HEVC,VM_HEVC,7
+    .long VM_HEV1_TYPE,VM_HVCC_TYPE,VM_ACCEPT_HEVC,VM_HEVC,7
+    .long VM_VP09_TYPE,VM_VPCC_TYPE,VM_ACCEPT_VP9,VM_VP9,12
+    .long VM_AV01_TYPE,VM_AV1C_TYPE,VM_ACCEPT_AV1,VM_AV1,4
+.equ VM_ENTRY_TYPES, 6
 .text
 
 LOCALFN vm_headers
@@ -266,8 +275,11 @@ LOCALFN vm_candidate
     push rdi
     push r12
     push r13
-    sub rsp, 32
+    sub rsp, 48
     mov rbx, rcx
+    mov dword ptr [rbx+VM_PRIMARIES], 0
+    mov dword ptr [rbx+VM_TRANSFER], 0
+    mov dword ptr [rbx+VM_MATRIX], 0
     mov rdx, [rbx+VM_MDIA]
     mov r8, [rbx+VM_MDIA_END]
     mov r9d, VM_MDHD_TYPE
@@ -422,19 +434,25 @@ LOCALFN vm_candidate
     jz .Lvm_candidate_zero
     cmp r8, r13
     jne .Lvm_candidate_bad
-    mov dword ptr [rbx+VM_CODEC], VM_AVC
-    cmp eax, VM_AVC1_TYPE
+    lea r9, [rip+vm_entry_types]
+    mov ecx, VM_ENTRY_TYPES
+.Lvm_candidate_codec:
+    cmp eax, [r9]
     je .Lvm_candidate_visual
-    cmp eax, VM_AVC3_TYPE
-    je .Lvm_candidate_visual
-    test dword ptr [rbx+VM_ACCEPT], VM_ACCEPT_HEVC
-    jz .Lvm_candidate_unsupported
-    mov dword ptr [rbx+VM_CODEC], VM_HEVC
-    cmp eax, VM_HVC1_TYPE
-    je .Lvm_candidate_visual
-    cmp eax, VM_HEV1_TYPE
-    jne .Lvm_candidate_unsupported
+    add r9, 20
+    dec ecx
+    jnz .Lvm_candidate_codec
+    jmp .Lvm_candidate_unsupported
 .Lvm_candidate_visual:
+    mov eax, [r9+8]
+    test eax, eax
+    jz .Lvm_candidate_accepted
+    test eax, [rbx+VM_ACCEPT]
+    jz .Lvm_candidate_unsupported
+.Lvm_candidate_accepted:
+    mov eax, [r9+12]
+    mov [rbx+VM_CODEC], eax
+    mov [rsp+32], r9
     mov rax, r8
     sub rax, rdx
     cmp rax, 78
@@ -463,6 +481,22 @@ LOCALFN vm_candidate
     test eax, eax
     jz .Lvm_candidate_zero
     mov rsi, r8
+    cmp eax, VM_COLR_TYPE
+    jne .Lvm_candidate_extension
+    sub r8, rdx
+    cmp r8, 10
+    jb .Lvm_candidate_extension
+    cmp dword ptr [rdx], VM_NCLX_TYPE
+    je .Lvm_candidate_color
+    cmp dword ptr [rdx], VM_NCLC_TYPE
+    jne .Lvm_candidate_extension
+.Lvm_candidate_color:
+    movzx eax, byte ptr [rdx+5]        # each a big-endian u16 below 256
+    mov [rbx+VM_PRIMARIES], eax
+    movzx eax, byte ptr [rdx+7]
+    mov [rbx+VM_TRANSFER], eax
+    movzx eax, byte ptr [rdx+9]
+    mov [rbx+VM_MATRIX], eax
     jmp .Lvm_candidate_extension
 .Lvm_candidate_extensions:
     mov rcx, rbx
@@ -477,15 +511,15 @@ LOCALFN vm_candidate
     mov rcx, rbx
     mov rdx, r12
     mov r8, r13
-    mov r9d, VM_AVCC_TYPE
-    mov eax, VM_HVCC_TYPE
-    cmp dword ptr [rbx+VM_CODEC], VM_HEVC
-    cmove r9d, eax
+    mov r9, [rsp+32]
+    mov r9d, [r9+4]
     call vm_child
     test rax, rax
     jz .Lvm_candidate_bad
     sub rdx, rax
-    cmp rdx, 7
+    mov r9, [rsp+32]
+    mov r9d, [r9+16]
+    cmp rdx, r9
     jb .Lvm_candidate_bad
     cmp rdx, 8207
     ja .Lvm_candidate_limit
@@ -506,7 +540,7 @@ LOCALFN vm_candidate
     mov dword ptr [rbx+VM_ERROR], 1
     jmp .Lvm_candidate_zero
 .Lvm_candidate_return:
-    add rsp, 32
+    add rsp, 48
     pop r13
     pop r12
     pop rdi

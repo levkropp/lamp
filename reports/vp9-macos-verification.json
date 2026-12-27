@@ -1,0 +1,48 @@
+{
+  "result": "passed",
+  "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+  "cpu_only": true,
+  "pictures": 560,
+  "refusals": [
+    "empty",
+    "marker",
+    "sync",
+    "header-cut",
+    "resized",
+    "resized-inter",
+    "hidden-alone",
+    "two-shown",
+    "last-hidden",
+    "zero-size",
+    "oversize",
+    "ten-later",
+    "profile-1",
+    "profile-3",
+    "rgb",
+    "range-changes",
+    "intra-size",
+    "inter-first",
+    "intra-first",
+    "repeat-first",
+    "twelve",
+    "tiny",
+    "wide"
+  ],
+  "guard": {
+    "result": "passed",
+    "tried": 24196,
+    "accepted": 17022,
+    "checks": 1621269,
+    "fingerprint": "bda21d7a14223de4"
+  },
+  "sources": {
+    "src/vp9.s": "367fac3113aed7bc366772bf48105e56935741f202d8cb575a4cabf32558c5fe",
+    "src/vp9.inc": "0ab1c93197aec5e9898acab2ea427dd52b0a9cbed9e29a8e887a7ffafd2c4474",
+    "src/packet_check.inc": "ba5a457406edc5199bfb37024354bd24d4cebb7aed9c6fd54103173a76584ca1",
+    "src/packet_bits.inc": "97b474c86f2c2e62161e1cfeeff0aff9bd15946dc0a3adad7513509ac3ac49f4",
+    "tests/packet-check-oracle.c": "4d04b1c27d59f2adc2381accaf68fb28e4baaa35e6fea33cd75127989752b908",
+    "tests/packet_check.py": "4799053ecfd209537678cfedecbd5465b897921964180a39118b8c14bd0df4de",
+    "tests/verify-vp9.py": "ec74a618a11286527ec65df296afaf82cd61d91351fb58568577c8b42520e646"
+  },
+  "object_sha256": "a5807323cb567144732a15574012fdfda59943c40a7a4c1c3edb7cb968c501f3"
+}

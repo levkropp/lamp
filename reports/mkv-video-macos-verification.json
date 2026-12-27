@@ -853,6 +853,38 @@
       "accepted": true
     },
     {
+      "name": "vp9",
+      "accepted": true
+    },
+    {
+      "name": "vp9-private",
+      "accepted": true
+    },
+    {
+      "name": "vp9-not-accepted",
+      "accepted": false
+    },
+    {
+      "name": "vp8",
+      "accepted": false
+    },
+    {
+      "name": "av1",
+      "accepted": true
+    },
+    {
+      "name": "av1-short",
+      "accepted": false
+    },
+    {
+      "name": "av1-no-private",
+      "accepted": false
+    },
+    {
+      "name": "av1-legacy",
+      "accepted": true
+    },
+    {
       "name": "hevc-first",
       "accepted": true
     },
@@ -1068,21 +1100,21 @@
       "test": "api",
       "name": "simple",
       "result": "passed",
-      "checks": 334483,
+      "checks": 317841,
       "independent_packets": 11
     },
     {
       "test": "api",
       "name": "none",
       "result": "passed",
-      "checks": 332986,
+      "checks": 316344,
       "independent_packets": 0
     },
     {
       "test": "api",
       "name": "b-pictures",
       "result": "passed",
-      "checks": 334876,
+      "checks": 318234,
       "independent_packets": 14
     },
     {
@@ -1195,13 +1227,13 @@
     }
   ],
   "sources": {
-    "src/video_mkv.s": "71879a8c09af260264dc3d6e593116a07666c2552f29675b76869c357de05e32",
-    "src/video_mp4.s": "52f73d6fe3164c0d4cf64f57292ae3150e1073580460209b8aacfe6d845b26e7",
-    "src/video_mp4.inc": "47c7898f575f1e68e0f4dda370737b8c38c5fb058c5050ffa141bdfff0be440f",
+    "src/video_mkv.s": "562473a9bccdc16c4f459672423d32e252525e1e95c02ae29eb0216e7f0c099d",
+    "src/video_mp4.s": "4d5253da5ad12a018732696b907463a4be0723381c7ccccc3a36bd7994637900",
+    "src/video_mp4.inc": "11c539f906e67742b79343d8122ffe12985e1d8c12af8a35108ca7e188b1c0af",
     "src/video_mp4_time.inc": "91fa6d7fc62530d6582abad37e7951f127e962d4fb09c1c1bae3e34b55e813b0",
-    "tests/mp4-video-oracle.c": "2cc572de24256fd99a434f86c647c141849b402a6e588d0c5208dcee0b4490a9",
-    "tests/mkv_video_fixtures.py": "d5fcca881d419ed200980916c050517a49e143e59585b43b9cae04803717b217",
-    "tests/verify-mkv-video.py": "40f6dda3e0f3d30dd9344deaa97803501890b014bc52e6f49056fb33ab196421"
+    "tests/mp4-video-oracle.c": "1c1cac576b00a5479afceab81b79753852c548fbb1e9579def5c57fd1d6fd660",
+    "tests/mkv_video_fixtures.py": "283a061226952baf71dd0f4a1b00504316957b55d9937f9017b31b45d218aef5",
+    "tests/verify-mkv-video.py": "be7ef579c45b292f666fd2877c57cfc2d8668bde3a598f347dbe4c90991613d2"
   },
-  "object_sha256": "6ee83577be31aa4f5e55643b1a3ce5120a5c02e1a8c7159539ef3975940a3902"
+  "object_sha256": "63ad290ec11fae678a462ae0ad7f49b081a9ece2e29870851af6f5b3ef0b6a17"
 }
