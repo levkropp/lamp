@@ -181,6 +181,8 @@ make_classes:
     METHOD seek_, on_seek
     METHOD volume_, on_volume
     METHOD tick_, on_tick
+    METHOD windowDidEnterFullScreen_, layout_movie
+    METHOD windowDidExitFullScreen_, layout_movie
     METHOD windowWillClose_, on_quit
     METHOD applicationWillTerminate_, on_terminate
     METHOD applicationShouldTerminateAfterLastWindowClosed_, return_yes, type_bool
@@ -338,6 +340,7 @@ make_controls:
     RECT 28, 235, 564, 34
     ADR x0, title
     bl top_label
+    SAVE x0, title_label
     mov x19, x0
     CLS x0, NSFont
     fmov d0, #26.0
@@ -458,7 +461,7 @@ play_path:
 1:  mov x0, x19
     SAVE x0, current_file
     MSG UTF8String
-    bl _lamp_play
+    bl open_media
     mov w20, w0
     LOAD x0, current_file
     MSG lastPathComponent
@@ -472,6 +475,141 @@ play_path:
     bl on_tick
     mov w0, w20
     LEAVE
+    ret
+
+// UTF-8 path -> 1 playing. A file with supported video opens in the movie view;
+// everything else, including audio-only MP4, goes to the audio engine.
+open_media:
+    ENTER
+    mov x19, x0
+    bl _lamp_video_probe
+    cbz w0, 1f
+    mov x0, x19
+    bl _lamp_movie_open
+    cbnz w0, 1f
+    bl show_movie
+    bl _lamp_movie_toggle
+    bl _lamp_movie_changed
+    mov w0, #1
+    b 2f
+1:  bl hide_movie
+    mov x0, x19
+    bl _lamp_play
+2:  LEAVE
+    ret
+
+// Reveal the video above the controls, in a window that fits it.
+show_movie:
+    ENTER 64
+    LOAD x0, movie_view
+    cbnz x0, 1f
+    LOAD d2, width
+    LOAD d3, height
+    fmov d0, xzr
+    fmov d1, xzr
+    bl _lamp_movie_view
+    cbz x0, 9f
+    SAVE x0, movie_view
+    mov x2, #18 // width/height sizable
+    MSG setAutoresizingMask_
+    LOAD x0, view
+    LOAD x2, movie_view
+    MSG addSubview_ // last, so that fullscreen video covers the controls
+1:  mov w0, #0
+    bl movie_hidden
+    LOAD x0, window
+    MSG styleMask
+    tbnz x0, #14, 8f // keep the size of a fullscreen window
+    bl _lamp_movie_display_size
+    stp d0, d1, [sp]
+    CLS x0, NSScreen
+    MSG mainScreen
+    cbz x0, 8f
+    MSG visibleFrame
+    LOAD d4, screen_share
+    LOAD d5, controls_height
+    fmul d2, d2, d4
+    fmul d3, d3, d4
+    fsub d3, d3, d5
+    ldp d0, d1, [sp]
+    fdiv d2, d2, d0
+    fdiv d3, d3, d1
+    fmin d2, d2, d3
+    fmov d3, #1.0
+    fmin d2, d2, d3
+    fmul d0, d0, d2
+    fmul d1, d1, d2
+    LOAD d3, min_width
+    fmax d0, d0, d3
+    fadd d1, d1, d5
+    LOAD d3, min_height
+    fmax d1, d1, d3
+    LOAD x0, window
+    MSG setContentSize_
+    LOAD x0, window
+    MSG center
+8:  bl layout_movie
+9:  LEAVE
+    ret
+
+// Close any movie and return to the audio view.
+hide_movie:
+    ENTER
+    bl _lamp_movie_close
+    LOAD x0, movie_view
+    cbz x0, 9f
+    ADR x9, movie_shown
+    ldr w9, [x9]
+    cbz w9, 9f
+    bl _lamp_movie_blank
+    mov w0, #1
+    bl movie_hidden
+    LOAD x0, window
+    MSG styleMask
+    tbnz x0, #14, 9f
+    LOAD d0, width
+    LOAD d1, height
+    LOAD x0, window
+    MSG setContentSize_
+9:  LEAVE
+    ret
+
+movie_hidden: // 1 audio labels, 0 video
+    ENTER
+    mov w19, w0
+    eor w9, w19, #1
+    ADR x10, movie_shown
+    str w9, [x10]
+    LOAD x0, movie_view
+    mov w2, w19
+    MSG setHidden_
+    ADR x20, title_label // title, file and status occupy the video's place
+    mov w21, #3
+1:  ldr x0, [x20], #8
+    eor w2, w19, #1
+    MSG setHidden_
+    subs w21, w21, #1
+    b.ne 1b
+    LEAVE
+    ret
+
+// Video fills the space above the controls, or the whole fullscreen window.
+layout_movie:
+    ENTER
+    ADR x9, movie_shown
+    ldr w9, [x9]
+    cbz w9, 9f
+    LOAD x0, window
+    MSG styleMask
+    mov x19, x0
+    LOAD x0, view
+    MSG bounds
+    tbnz x19, #14, 1f
+    LOAD d1, controls_height
+    fsub d3, d3, d1
+1:  LOAD x0, movie_view
+    MSG setFrame_
+9:  LEAVE
     ret
 
 on_open:
@@ -500,7 +638,13 @@ on_open:
 
 on_pause:
     ENTER
-    ADR x9, _lamp_state
+    ADR x9, _lamp_movie_state
+    ldr w9, [x9]
+    cbz w9, 3f
+    bl _lamp_movie_toggle
+    bl _lamp_movie_changed
+    b 2f
+3:  ADR x9, _lamp_state
     ldr w9, [x9]
     cmp w9, #1
     b.eq 1f
@@ -509,7 +653,7 @@ on_pause:
     LOAD x0, current_file
     cbz x0, 2f
     MSG UTF8String
-    bl _lamp_play
+    bl open_media
     b 2f
 1:  bl _lamp_pause
 2:  bl on_tick
@@ -517,6 +661,7 @@ on_pause:
     ret
 on_stop:
     ENTER
+    bl hide_movie
     bl _lamp_stop
     bl on_tick
     LEAVE
@@ -525,12 +670,24 @@ on_seek:
     ENTER
     mov x0, x2
     MSG doubleValue
-    ADR x9, _lamp_frames
+    ADR x9, _lamp_movie_state
+    ldr w9, [x9]
+    cbz w9, 1f
+    ADR x9, _lamp_movie_end
+    ldr x9, [x9]
+    ucvtf d1, x9
+    fmul d0, d0, d1
+    fcvtzu x0, d0
+    bl _lamp_movie_seek
+    bl _lamp_movie_changed
+    b 2f
+1:  ADR x9, _lamp_frames
     ldr x9, [x9]
     ucvtf d1, x9
     fmul d0, d0, d1
     fcvtzu x0, d0
     bl _lamp_seek
+2:
     bl on_tick
     LEAVE
     ret
@@ -565,11 +722,13 @@ on_files:
     ret
 on_terminate:
     ENTER
+    bl _lamp_movie_close
     bl _lamp_stop
     LEAVE
     ret
 on_quit:
     ENTER
+    bl _lamp_movie_close
     bl _lamp_stop
     LOAD x0, app
     mov x2, #0
@@ -623,6 +782,8 @@ on_key:
     b.eq 13f
     cmp w0, #53 // Escape
     b.eq 14f
+    cmp w0, #47 // period
+    b.eq 17f
     b 10f
 1:  bl on_pause
     b 10f
@@ -633,7 +794,16 @@ on_key:
 4:  mov x20, #-5
     b 11f
 5:  mov x20, #5
-11: ADR x9, _lamp_rate
+11: ADR x9, _lamp_movie_state
+    ldr w9, [x9]
+    cbz w9, 18f
+    ADR x9, _lamp_movie_time
+    ldr x9, [x9]
+    mov x10, #0xca00
+    movk x10, #0x3b9a, lsl #16 // 1e9
+    madd x0, x20, x10, x9
+    b 19f
+18: ADR x9, _lamp_rate
     ldr w9, [x9]
     ADR x10, _lamp_position
     ldr x10, [x10]
@@ -647,7 +817,19 @@ on_key:
     bl _lamp_seek
     b 10f
 6:  mov x0, #0
+    ADR x9, _lamp_movie_state
+    ldr w9, [x9]
+    cbnz w9, 19f
     bl _lamp_seek
+    b 10f
+17: ADR x9, _lamp_movie_state
+    ldr w9, [x9]
+    cbz w9, 10f
+    bl _lamp_movie_step
+    bl _lamp_movie_changed
+    b 10f
+19: bl _lamp_movie_seek
+    bl _lamp_movie_changed
     b 10f
 7:  LOAD s1, volume_step
     b 12f
@@ -682,6 +864,9 @@ on_key:
 
 on_tick:
     ENTER 128
+    ADR x9, _lamp_movie_state // its own timer advances a movie
+    ldr w19, [x9]
+    cbnz w19, 9f
     bl _lamp_tick
     mov w19, w0
     // Decoding may already be in a later file. Name the retained path of the
@@ -715,7 +900,14 @@ on_tick:
     ldr x20, [x9]
     ADR x9, _lamp_frames
     ldr x21, [x9]
-    cbz x21, 2f
+    ADR x9, _lamp_movie_state
+    ldr w22, [x9]
+    cbz w22, 7f
+    ADR x9, _lamp_movie_time
+    ldr x20, [x9]
+    ADR x9, _lamp_movie_end
+    ldr x21, [x9]
+7:  cbz x21, 2f
     ucvtf d0, x20
     ucvtf d1, x21
     fdiv d0, d0, d1
@@ -730,6 +922,10 @@ on_tick:
     MSG setDoubleValue_
     ADR x9, _lamp_rate
     ldr w9, [x9]
+    mov w10, #0xca00
+    movk w10, #0x3b9a, lsl #16 // a movie's times are nanoseconds
+    cmp w22, #0
+    csel w9, w9, w10, eq
     cbz w9, 4f
     udiv x20, x20, x9
     udiv x21, x21, x9
@@ -778,12 +974,12 @@ type_drag: .asciz "Q@:@"
 type_open_file: .asciz "B@:@@"
 type_open_files: .asciz "v@:@@"
 title: .asciz "LAMP"
-prompt: .asciz "Drop an audio file here, or choose Open."
+prompt: .asciz "Drop an audio or video file here, or choose Open."
 ready_text: .asciz "Ready"
 playing_text: .asciz "Playing"
 paused_text: .asciz "Paused"
 finished_text: .asciz "Finished"
-error_text: .asciz "Unable to play this file. Choose a supported audio file."
+error_text: .asciz "Unable to play this file. Choose a supported audio or video file."
 open_text: .asciz "Open…"
 play_text: .asciz "Play"
 pause_text: .asciz "Pause"
@@ -815,8 +1011,14 @@ view: .quad 0
 delegate: .quad 0
 delegate_class: .quad 0
 view_class: .quad 0
+title_label: .quad 0 // three in order: hidden together under video
 filename_label: .quad 0
 status_label: .quad 0
+movie_view: .quad 0
+movie_shown: .long 0
+.p2align 3
+screen_share: .double 0.8
+controls_height: .double 152
 time_label: .quad 0
 play_button: .quad 0
 seek_slider: .quad 0
@@ -905,6 +1107,14 @@ name_tick_: .asciz "tick:"
 name_toggleFullScreen_: .asciz "toggleFullScreen:"
 name_volume_: .asciz "volume:"
 name_windowWillClose_: .asciz "windowWillClose:"
+name_bounds: .asciz "bounds"
+name_mainScreen: .asciz "mainScreen"
+name_setContentSize_: .asciz "setContentSize:"
+name_setFrame_: .asciz "setFrame:"
+name_setHidden_: .asciz "setHidden:"
+name_visibleFrame: .asciz "visibleFrame"
+name_windowDidEnterFullScreen_: .asciz "windowDidEnterFullScreen:"
+name_windowDidExitFullScreen_: .asciz "windowDidExitFullScreen:"
 
 .section __DATA,__objc_selrefs,literal_pointers,no_dead_strip
 .p2align 3
@@ -987,6 +1197,14 @@ sel_tick_: .quad name_tick_
 sel_toggleFullScreen_: .quad name_toggleFullScreen_
 sel_volume_: .quad name_volume_
 sel_windowWillClose_: .quad name_windowWillClose_
+sel_bounds: .quad name_bounds
+sel_mainScreen: .quad name_mainScreen
+sel_setContentSize_: .quad name_setContentSize_
+sel_setFrame_: .quad name_setFrame_
+sel_setHidden_: .quad name_setHidden_
+sel_visibleFrame: .quad name_visibleFrame
+sel_windowDidEnterFullScreen_: .quad name_windowDidEnterFullScreen_
+sel_windowDidExitFullScreen_: .quad name_windowDidExitFullScreen_
 
 .section __DATA,__objc_classrefs,regular,no_dead_strip
 .p2align 3
@@ -999,6 +1217,7 @@ cls_NSMenu: .quad _OBJC_CLASS_$_NSMenu
 cls_NSMenuItem: .quad _OBJC_CLASS_$_NSMenuItem
 cls_NSObject: .quad _OBJC_CLASS_$_NSObject
 cls_NSOpenPanel: .quad _OBJC_CLASS_$_NSOpenPanel
+cls_NSScreen: .quad _OBJC_CLASS_$_NSScreen
 cls_NSSlider: .quad _OBJC_CLASS_$_NSSlider
 cls_NSString: .quad _OBJC_CLASS_$_NSString
 cls_NSTextField: .quad _OBJC_CLASS_$_NSTextField

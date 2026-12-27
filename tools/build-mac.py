@@ -136,10 +136,10 @@ def build(out, release=False):
                  'CFBundleIconFile':'lamp.icns',
                  'CFBundleVersion':version.split('-')[0], 'LSMinimumSystemVersion':'12.0',
                  'NSHighResolutionCapable':True,
-                 'CFBundleDocumentTypes':[{'CFBundleTypeName':'Audio','CFBundleTypeRole':'Viewer',
+                 'CFBundleDocumentTypes':[{'CFBundleTypeName':'Audio or video','CFBundleTypeRole':'Viewer',
                     'LSHandlerRank':'Alternate','CFBundleTypeExtensions':['wav','w64','aiff','aif','aifc','caf','au','snd','flac','wv','ape',
                         'mp1','mp2','mp3','aac','loas','latm','ac3','eac3','gsm','ogg','oga','opus','spx',
-                        'm4a','mp4','mov','mka','mkv','webm','ts','m2ts','mpg','mpeg','vob','avi','flv','asf',
+                        'm4a','mp4','m4v','mov','h264','264','mka','mkv','webm','ts','m2ts','mpg','mpeg','vob','avi','flv','asf',
                         'm3u','m3u8','pls']} ]}
         (contents/'Info.plist').write_bytes(plistlib.dumps(plist))
         run('codesign','--force','--sign','-',out/'LAMP.app')

@@ -90,22 +90,7 @@ FN _lamp_movie_window
     GET x0, application
     mov x2, #1
     SEND "activateIgnoringOtherApps:"
-    mov x0, #0
-    fmov d0, xzr
-    ADR x9, never
-    ldr d1, [x9]
-    mov x1, #0
-    mov x2, #0
-    ADR x3, on_timer
-    mov x4, #0
-    bl _CFRunLoopTimerCreate
-    PUT x0, timer
-    mov x20, x0
-    bl _CFRunLoopGetMain
-    mov x1, x20
-    GOT x2, _kCFRunLoopCommonModes // also while menus and resizing track
-    ldr x2, [x2]
-    bl _CFRunLoopAddTimer
+    bl make_timer
     bl _CFAbsoluteTimeGetCurrent
     ldr d1, [sp, #56]
     fcmp d1, #0.0
@@ -135,6 +120,102 @@ FN _lamp_movie_window
     bl _objc_autoreleasePoolPop
     mov w0, w27
     LEAVE
+    ret
+
+make_timer:
+    ENTER
+    GET x0, timer
+    cbnz x0, 1f
+    fmov d0, xzr
+    ADR x9, never
+    ldr d1, [x9]
+    mov x1, #0
+    mov x2, #0
+    ADR x3, on_timer
+    mov x4, #0
+    bl _CFRunLoopTimerCreate
+    PUT x0, timer
+    mov x20, x0
+    bl _CFRunLoopGetMain
+    mov x1, x20
+    GOT x2, _kCFRunLoopCommonModes // also while menus and resizing track
+    ldr x2, [x2]
+    bl _CFRunLoopAddTimer
+1:  LEAVE
+    ret
+
+// For a host application: a view (frame d0-d3) that shows the current movie
+// and keeps presenting it while it plays. -> NSView, or 0
+FN _lamp_movie_view
+    ENTER 32
+    stp d0, d1, [sp]
+    stp d2, d3, [sp, #16]
+    ADR x0, avfoundation_path
+    mov w1, #2
+    bl _dlopen
+    cbz x0, 9f
+    CLASS "NSView"
+    SEND "alloc"
+    ldp d0, d1, [sp]
+    ldp d2, d3, [sp, #16]
+    SEND "initWithFrame:"
+    mov x19, x0
+    cbz x0, 9f
+    bl host_layer
+    bl make_timer
+    mov x0, x19
+9:  LEAVE
+    ret
+
+// Give view x0 its own display layer, black around the picture.
+host_layer:
+    ENTER
+    mov x19, x0
+    CLASS "AVSampleBufferDisplayLayer"
+    SEND "new"
+    PUT x0, layer
+    mov x20, x0
+    CLASS "NSColor"
+    SEND "blackColor"
+    SEND "CGColor"
+    mov x2, x0
+    mov x0, x20
+    SEND "setBackgroundColor:"
+    mov x0, x19
+    mov x2, x20
+    SEND "setLayer:" // before wantsLayer: the view hosts this layer
+    mov x0, x19
+    mov x2, #1
+    SEND "setWantsLayer:"
+    LEAVE
+    ret
+
+// Remove the shown picture when a host closes its movie.
+FN _lamp_movie_blank
+    ENTER
+    bl allow_sleep
+    GET x0, layer
+    cbz x0, 1f
+    SEND "flushAndRemoveImage"
+1:  LEAVE
+    ret
+
+// -> d0 width, d1 height: the picture with its sample aspect ratio
+FN _lamp_movie_display_size
+    ENTER 16
+    mov x0, sp
+    bl _lamp_video_size
+    ldp w9, w10, [sp]
+    ucvtf d2, w9
+    ucvtf d3, w10
+    stp d2, d3, [sp]
+    GET x0, _lamp_movie_picture
+    cbz x0, 1f
+    bl _CVImageBufferGetDisplaySize
+    fcmp d0, #0.0
+    b.gt 2f
+1:  ldp d0, d1, [sp]
+2:  LEAVE
     ret
 
 make_menu: // Cmd+Q only; other keys belong to the view
@@ -200,19 +281,10 @@ make_window:
     bl _objc_registerClassPair
     // Displayed size: the visible picture with its sample aspect ratio, at
     // most 4/5 of the screen.
-    mov x0, sp
-    bl _lamp_video_size
-    ldp w9, w10, [sp]
-    ucvtf d8, w9
-    ucvtf d9, w10
-    GET x0, _lamp_movie_picture
-    cbz x0, 1f
-    bl _CVImageBufferGetDisplaySize // size with clean aperture and aspect
-    fcmp d0, #0.0
-    b.le 1f
+    bl _lamp_movie_display_size
     fmov d8, d0
     fmov d9, d1
-1:  CLASS "NSScreen"
+    CLASS "NSScreen"
     SEND "mainScreen"
     cbz x0, 2f
     SEND "visibleFrame"
@@ -266,15 +338,7 @@ make_window:
     fmov d3, d9
     SEND "initWithFrame:"
     mov x21, x0
-    CLASS "AVSampleBufferDisplayLayer"
-    SEND "new"
-    PUT x0, layer
-    mov x2, x0
-    mov x0, x21
-    SEND "setLayer:" // before wantsLayer: the view hosts this layer
-    mov x0, x21
-    mov x2, #1
-    SEND "setWantsLayer:"
+    bl host_layer
     mov x0, x20
     mov x2, x21
     SEND "setContentView:"
@@ -422,12 +486,12 @@ wake_in: // nanoseconds
 toggle:
     ENTER
     bl _lamp_movie_toggle
-    bl changed
+    bl _lamp_movie_changed
     LEAVE
     ret
 
 // After any transport command: show its picture and restart the wakeups.
-changed:
+FN _lamp_movie_changed
     ENTER
     bl display
     GET w9, _lamp_movie_state
@@ -565,7 +629,7 @@ key_toggle:
     b 9f
 key_step:
     bl _lamp_movie_step
-    bl changed
+    bl _lamp_movie_changed
     b 9f
 key_home:
     mov x0, #0
@@ -581,7 +645,7 @@ key_right:
     GET x0, _lamp_movie_time
     add x0, x0, x9
 1:  bl _lamp_movie_seek
-    bl changed
+    bl _lamp_movie_changed
     b 9f
 key_up:
     ADR x9, volume_step

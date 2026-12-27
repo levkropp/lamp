@@ -277,6 +277,43 @@ flush_queue:
     LEAVE
     ret
 
+// path -> 1 when the file opens like MP4/MOV or Annex B, before any indexing.
+// Lets a player try video first without scanning ordinary audio files.
+FN _lamp_video_probe
+    ENTER 16
+    mov w1, #0
+    movk w1, #0x100, lsl #16
+    bl _open
+    mov w20, #0
+    tbnz w0, #31, 2f
+    mov w19, w0
+    mov x1, sp
+    mov x2, #8
+    bl _read
+    mov x21, x0
+    mov w0, w19
+    bl _close
+    cmp x21, #8
+    b.ne 2f
+    ldp w9, w10, [sp]
+    ADR x11, container_boxes
+1:  ldr w12, [x11], #4
+    cmp w12, w10
+    ccmp w12, #0, #4, ne
+    b.ne 1b
+    cmp w12, #0
+    cset w20, ne
+    and w10, w9, #0xffffff
+    mov w11, #0x10000
+    cmp w10, w11
+    csinc w20, w20, wzr, ne
+    mov w11, #0x01000000
+    cmp w9, w11
+    csinc w20, w20, wzr, ne
+2:  mov w0, w20
+    LEAVE
+    ret
+
 // Recognize common MP4/MOV opening boxes; anything else is Annex B, as on
 // Windows. An already indexed file restarts with a greater epoch. -> 1/0
 open_parser:

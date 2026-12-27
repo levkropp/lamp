@@ -30,7 +30,7 @@ Playback, `--check` and `--decode` accept several files and M3U/M3U8/PLS playlis
 
 `./build.sh --release` strips local symbols. `--output PATH` builds into a separate directory. The build produces `lamp-cli`, `lamp`, and `LAMP.app`, including the LAMP icon at standard/Retina sizes, audio document associations, project licenses and an ad-hoc signature. The scripts use Python and Apple command line tools; building the player needs no Homebrew codec package, FFmpeg, Node.js, Rosetta or Wine. Python is not a runtime dependency.
 
-The native app implements Open and Finder file-open/drop handlers; opening several files selects the first one. Opening a playlist plays its expanded entries, and the title/timeline follow the entry being heard. Standard AppKit buttons and sliders expose native accessibility and focus behavior. Keyboard shortcuts on the player view are:
+The native app implements Open and Finder file-open/drop handlers; opening several files selects the first one. Files with [supported video](macos-video.md) play in the same window. Opening a playlist plays its expanded entries, and the title/timeline follow the entry being heard. Standard AppKit buttons and sliders expose native accessibility and focus behavior. Keyboard shortcuts on the player view are:
 
 | Control | Action |
 | --- | --- |

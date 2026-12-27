@@ -71,7 +71,7 @@ When many short files decode ahead, navigation still follows the file being hear
 
 | Format | Current support |
 | --- | --- |
-| H.264 (Mac CLI) | Experimental MP4/MOV playback synchronized to the heard audio, with exact seeking, pause and stepping; Annex B video; the same 8-bit Baseline/Main/High subset, checking and NV12 export, decoded by VideoToolbox; [commands and limits](docs/macos-video.md) |
+| H.264 (Mac app and CLI) | Experimental MP4/MOV playback synchronized to the heard audio, with exact seeking, pause and stepping; Annex B video; the same 8-bit Baseline/Main/High subset, checking and NV12 export, decoded by VideoToolbox; [commands and limits](docs/macos-video.md) |
 | H.264 (Windows CLI) | Experimental Annex B and MP4/MOV Baseline/Main/High 8-bit I/P/B video-only playback, CABAC/CAVLC, P/B weights, 8×8/custom quantization, retained references, pause/step and display-order NV12 export; MP4 uses file timestamps and supported edits; higher bit depths and A/V sync remain unfinished; [commands and limits](docs/h264.md) |
 | AIFF / AIFC | Signed PCM 1–32-bit, AIFC byte-order/fixed-container variants, float32/64, G.711, IMA4 and GSM 06.10; 1–8 channels, ordered Core Audio layouts, rounded 8–192 kHz output |
 | WAV | Little-endian RIFF/RF64/BW64, Sony Wave64 and big-endian RIFX audio framing, PCM 8/16/24/32-bit or float32/64; 1–8 channels, extensible valid bits/layouts, 8–192 kHz; G.711 A-law/µ-law, 2–5-bit IMA and Microsoft ADPCM, G.726, G.722 and GSM 06.10, MPEG audio and AC-3 data; [details](docs/wav.md#compressed-audio) |

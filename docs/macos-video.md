@@ -1,7 +1,7 @@
 # Mac video: hardware decoding and synchronized playback
 
-The native Mac command line checks, exports and plays H.264 video from MP4/MOV
-and Annex B files. An MP4/MOV file's audio plays with it, and the heard audio
+The LAMP app plays H.264 video from MP4/MOV and Annex B files, and the native Mac
+command line plays, checks and exports them. An MP4/MOV file's audio plays with it, and the heard audio
 position decides when each picture appears.
 
 ```sh
@@ -14,6 +14,12 @@ Exit status is 0 on success, 1 for an input, decoder, window or output failure
 and 2 for wrong usage. `--video-decode` writes headerless, cropped NV12 in
 display order to a new file; it never replaces an existing one and removes only
 its own partial output after a failure or Ctrl+C.
+
+In the app, open or drop a movie as any other file. The picture appears above the
+usual controls, which act on both streams; the window grows to fit it, and in
+fullscreen the picture covers the whole window. Opening an audio file, or an MP4
+without supported video, returns to the audio view. The command opens a window of
+its own. Keys work in both:
 
 | Control | Action |
 | --- | --- |
@@ -47,9 +53,10 @@ or malformed pictures are refused before the system decoder sees them.
   20 ms past its interval is dropped only when a newer one is due. Without a
   playable audio track, or once the audio ends, the host clock continues from
   the same media time.
-- `src/mac/movie_window.s` owns one AppKit window. `AVSampleBufferDisplayLayer`
-  handles color, aspect ratio and scaling. The window wakes once per picture and
-  sleeps while paused. AppKit and AVFoundation load only for `--video-play`.
+- `src/mac/movie_window.s` provides the video view and the command's window.
+  `AVSampleBufferDisplayLayer` handles color, aspect ratio and scaling. The window wakes once per picture and
+  sleeps while paused. The command line loads
+  AppKit and AVFoundation only for `--video-play`.
 
 Audio decoding runs on Core Audio's thread while video parsing runs on the main
 thread, so the audio decoder, the video parser and the clock reader each have
@@ -83,10 +90,12 @@ picture: AAC, ALAC, MP3 and Opus at 44.1/48 kHz, VFR, fragments, open GOPs, audi
 shorter and longer than the video, no audio, and Annex B. No picture was dropped
 and all 288 paused seeks showed the picture whose interval contains the target.
 Pause, stepping, end of file and replay are checked for each. In a run by
-itself, pictures appeared at most 2.5 ms after the audio position reached their
-time (1.2 ms on average), including the test's own 2 ms polling interval. The
+itself, pictures appeared at most 3.0 ms after the audio position reached their
+time (1.4 ms on average), including the test's own 2 ms polling interval. The
 window test compares the pixels its display layer reports with the scheduled
-picture.
+picture. The app's own shell is driven through its buttons, timeline, keys and
+open handler, including switches between video, audio and audio-only MP4. Its
+fullscreen layout is checked without entering fullscreen.
 
 Lateness is relative to the AudioQueue position. **Physical speaker and display
 latency are not measured**, and neither are CPU/GPU use, power, or displays with
@@ -96,8 +105,7 @@ other refresh rates.
 
 Matroska and other video containers, HEVC/VP9/AV1, higher bit depths, HDR,
 rotation, deinterlacing, screenshots, subtitles and track selection are not
-implemented. The playback window belongs to the command line; the LAMP app still
-opens audio only. Decoding runs on the window's thread, so very large pictures
+implemented. The app has no video queue, playlist or resume. Decoding runs on the window's thread, so very large pictures
 may delay it. A picture with a left or top crop is exported exactly but is
 displayed without that offset. Audio tracks that begin with an empty edit have
 not been checked against video.

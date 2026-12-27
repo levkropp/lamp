@@ -10,12 +10,13 @@ from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import subprocess
 import sys
 import time
-from lamp_test import ROOT, compile_c, mac_library
+from lamp_test import MAC_FRAMEWORKS, ROOT, compile_c, mac_library, mac_objects
 
 W, H, RATE = 256, 64, 30
 
@@ -24,8 +25,8 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def call(*args, timeout=60):
-    return subprocess.run([str(a) for a in args], capture_output=True, timeout=timeout)
+def call(*args, timeout=60, env=None):
+    return subprocess.run([str(a) for a in args], capture_output=True, timeout=timeout, env=env)
 
 
 def pictures(path, count):
@@ -100,6 +101,25 @@ def main():
              *[x for f in ('AppKit', 'AVFoundation', 'CoreVideo', 'QuartzCore', 'CoreMedia') for x in ('-framework', f)],
              '-o', window)
     assert p.returncode == 0, p.stderr[-1000:]
+    # The app's shell, linked as in the app; only its entry point is renamed.
+    shell, app = work/'ui-test.s', work/'mac-app-movie'
+    text = (ROOT/'src/mac/ui.s').read_text()
+    assert text.count('FN _main\n') == 1
+    shell.write_text(text.replace('FN _main\n', 'FN _lamp_ui_main\n'))
+    p = call('xcrun', 'clang', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-O1', '-w', '-fno-objc-arc',
+             '-I', ROOT/'src/mac', '-I', out/'a64', ROOT/'tests/mac-app-movie.m', shell, *mac_objects(out),
+             *MAC_FRAMEWORKS, *[x for f in ('AppKit', 'AVFoundation', 'QuartzCore') for x in ('-framework', f)], '-o', app)
+    assert p.returncode == 0, p.stderr[-1000:]
+    for name, options in [('tone.wav', []), ('audio-only.m4a', ['-c:a', 'aac'])]:
+        p = call('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=d=3', *options, work/name)
+        assert p.returncode == 0, p.stderr
+
+    def use_app():
+        env = dict(os.environ, LAMP_TEST_MOVIE=str(built[0][0]), LAMP_TEST_AUDIO=str(work/'tone.wav'),
+                   LAMP_TEST_M4A=str(work/'audio-only.m4a'))
+        r = call(app, env=env)
+        assert r.returncode == 0, r.stderr.decode()[-500:]
+        return json.loads(r.stdout)
 
     def play(index, seconds=2.5):
         (name, count, _, audio, _, _), (path, times) = cases[index], built[index]
@@ -113,11 +133,13 @@ def main():
         return dict(close_key=key, **json.loads(r.stdout))
     with ThreadPoolExecutor(4) as pool:
         playing = [pool.submit(play, i) for i in range(len(cases))]
+        shell_session = pool.submit(use_app)
         windows = [x.result() for x in [pool.submit(show, k) for k in (53, 12)]]
+        app_record = shell_session.result()
         records = [x.result() for x in playing]
     for r in records:
         print(f'{r["name"]}: {r["presented"]} shown, {r["dropped"]} dropped, {r["exact_seeks"]} exact seeks', flush=True)
-    print(f'{len(windows)} window sessions', flush=True)
+    print(f'{len(windows)} window sessions; app session of {app_record["stages"]} stages', flush=True)
     cli = out/'lamp-cli'
     assert call(cli, '--video-play', work/'missing.mp4').returncode == 1
     assert call(cli, '--video-play').returncode == 2
@@ -130,13 +152,15 @@ def main():
     finally:
         process.kill()
         process.wait()
+    smoke = [call(out/'lamp', '--ui-smoke', x).returncode for x in (silent, work/'missing.mp4')]
+    assert smoke == [0, 1], smoke
     # Alone: lateness is measured against the audio position at 2 ms polling.
     timing = play(0, 3.8)
     assert timing['dropped'] == 0 and timing['worst_late_ms'] < 12 and timing['audio_vs_host_drift_ms'] < 12, timing
     print('timing alone:', json.dumps(timing), flush=True)
-    sources = ['src/mac/movie.s', 'src/mac/movie_window.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s',
-               'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/verify-macos-movie.py']
-    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, windows=windows,
+    sources = ['src/mac/movie.s', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s',
+               'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/mac-app-movie.m', 'tests/verify-macos-movie.py']
+    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, windows=windows, app=app_record,
                   sources={s: sha(ROOT/s) for s in sources}, cli_sha256=sha(cli),
                   scope='Real Core Audio sessions at volume zero with indexed pictures. Lateness is relative to the engine\'s '
                         'AudioQueue position; physical speaker/display latency is not measured.')
