@@ -640,6 +640,28 @@ FN track_finish
     jae .Ltk_finish_bad
     div rcx
     mov [rip + track_start_trim], rax   # do not add OpusHead pre-skip twice
+    cmp dword ptr [rip + track_codec], TK_VORBIS
+    jne .Ltk_delay_ready
+    # The delay counts from the first packet, which decodes to no samples but
+    # occupies coded time. Trim only the part of the delay that follows it.
+    # The block clocks confirm this below, or restore the whole trim.
+    mov rax, [rip + track_packets]
+    mov rcx, [rax + TK_POINTER]
+    mov edx, [rax + TK_BYTES]
+    call vorbis_track_lead
+    cmp eax, -1
+    je .Ltk_finish_bad
+    mov [rip + track_time_lead], rax
+    mov dword ptr [rip + track_time_lead_state], 2
+    mov rcx, [rip + track_start_trim]
+    mov [rip + track_time_delay], rcx
+    sub rcx, rax
+    jae .Ltk_delay_lead
+    neg rcx
+    mov [rip + track_time_rest], rcx
+    xor ecx, ecx
+.Ltk_delay_lead:
+    mov [rip + track_start_trim], rcx
 .Ltk_delay_ready:
     mov rax, [rip + track_end_trim_ns]
     test rax, rax
@@ -694,7 +716,12 @@ FN track_finish
     mov r8d, [rsi + TK_START]
     xor edx, edx
 .Ltk_scan_anchor:
+    xor ecx, ecx                         # the first packet starts coded time
+    test rbx, rbx
+    jz .Ltk_scan_anchor_clock
     mov rcx, rdi
+    add rcx, [rip + track_time_lead]
+.Ltk_scan_anchor_clock:
     call track_time_anchor
     jmp .Ltk_scan_clock_checked
 .Ltk_scan_ns_clock:

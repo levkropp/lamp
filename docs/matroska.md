@@ -99,6 +99,12 @@ values are never added. Other tracks' timing does not alter the selected
 audio. Delay beyond the coded stream rejects; delay equal to its length
 produces an empty presentation.
 
+A Vorbis stream's first packet decodes to no samples but can occupy coded
+time. FFmpeg 9 writes a `CodecDelay` of exactly that packet, so trimming the
+delay from decoded samples would remove audible audio. The delay counts from the
+first packet when the second Block's timestamp shows that the first one occupies
+time, and from the first decoded sample otherwise.
+
 Signed `DiscardPadding` works on any BlockGroup. Positive values remove
 the end of its Block; negative values remove the beginning. A laced Block
 is one interval across all its packets, so padding can span several

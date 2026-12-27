@@ -1205,6 +1205,24 @@ FN vorbis_track_reset
     ret
 ENDFN vorbis_track_reset
 
+# RCX=first packet, EDX=bytes -> EAX=coded samples it occupies before the first
+# decoded one: half its block, as for a pair of equal blocks. -1 when malformed.
+FN vorbis_track_lead
+    sub rsp, 40
+    mov rax, rcx
+    call vb_packet_header
+    test eax, eax
+    jz .Lvb_track_lead_bad
+    mov eax, [rip + vb_n]
+    shr eax, 1
+    jmp .Lvb_track_lead_return
+.Lvb_track_lead_bad:
+    mov eax, -1
+.Lvb_track_lead_return:
+    add rsp, 40
+    ret
+ENDFN vorbis_track_lead
+
 # RCX=packet, EDX=bytes -> EAX=PCM frames it will emit after the preceding
 # packets scanned since the last reset, or -1 when malformed. Scanning keeps
 # its own overlap state, separate from decoding.

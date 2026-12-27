@@ -7,6 +7,7 @@
 .equ TT_COMMIT, 65536
 .globl track_time_enabled, track_time_active, track_time_source_frames
 .globl track_time_scale_ns, track_time_track_scale
+.globl track_time_lead, track_time_rest, track_time_delay, track_time_lead_state
 .globl track_time_event_count, track_time_span_count
 .data
 track_time_enabled: .long 0
@@ -16,6 +17,12 @@ track_time_scale_ns: .quad 1000000
 track_time_track_scale: .double 1.0
 track_time_event_count: .long 0
 track_time_span_count: .long 0
+track_time_lead: .quad 0             # coded samples before the first decoded one
+track_time_rest: .quad 0             # lead that the codec delay did not remove
+track_time_delay: .quad 0            # whole codec delay in samples, with a lead
+track_time_lead_state: .long 0       # 2 awaiting the first clock, 1 the second, 0 settled
+    .long 0
+tt_lead_first: .quad 0
 tt_events: .quad 0
 tt_event_committed: .quad 0
 tt_spans: .quad 0
@@ -51,6 +58,11 @@ FN track_time_close
     mov qword ptr [rip+tt_spans], 0
     mov qword ptr [rip+tt_span_committed], 0
     mov qword ptr [rip+track_time_source_frames], 0
+    mov qword ptr [rip+track_time_lead], 0
+    mov qword ptr [rip+track_time_rest], 0
+    mov qword ptr [rip+track_time_delay], 0
+    mov dword ptr [rip+track_time_lead_state], 0
+    mov qword ptr [rip+tt_lead_first], 0
     mov dword ptr [rip+track_time_event_count], 0
     mov dword ptr [rip+track_time_span_count], 0
     mov dword ptr [rip+track_time_enabled], 0
@@ -267,7 +279,8 @@ FN track_time_anchor_ns
     ret
 ENDFN track_time_anchor_ns
 
-# RCX=raw boundary, RDX=signed nanoseconds, R8=quantization tolerance.
+# RCX=coded boundary, RDX=signed nanoseconds, R8=quantization tolerance.
+# Coded positions include track_time_lead; events store decoded positions.
 LOCALFN tt_anchor_samples
     push rbx
     push rsi
@@ -277,6 +290,40 @@ LOCALFN tt_anchor_samples
     mov rax, rdx
     mov [rsp+48], r8
     mov [rsp+40], rax                    # actual PTS, before codec delay
+    # Muxers disagree whether a silent first packet occupies time. The second
+    # clock tells: without a lead it lies nearer the decoded position.
+    mov ecx, [rip+track_time_lead_state]
+    test ecx, ecx
+    jz .Ltt_sample_lead_ready
+    dec dword ptr [rip+track_time_lead_state]
+    cmp ecx, 2
+    jne .Ltt_sample_lead_decide
+    mov [rip+tt_lead_first], rax
+    jmp .Ltt_sample_lead_ready
+.Ltt_sample_lead_decide:
+    sub rax, [rip+tt_lead_first]
+    jo .Ltt_sample_lead_ready
+    test rax, rax
+    js .Ltt_sample_no_lead
+    mov rcx, 1000000000000               # a longer gap says nothing
+    cmp rax, rcx
+    ja .Ltt_sample_lead_ready
+    add rax, rax
+    mov ecx, [rip+sample_rate]
+    imul rax, rcx
+    lea rcx, [rbx+rbx]                   # halfway between the two positions
+    sub rcx, [rip+track_time_lead]
+    mov rdx, 1000000000
+    imul rcx, rdx
+    cmp rax, rcx
+    jae .Ltt_sample_lead_ready
+.Ltt_sample_no_lead:
+    sub rbx, [rip+track_time_lead]
+    mov qword ptr [rip+track_time_lead], 0
+    mov qword ptr [rip+track_time_rest], 0
+    mov rcx, [rip+track_time_delay]
+    mov [rip+track_start_trim], rcx
+.Ltt_sample_lead_ready:
     # Expected continuous coded time at this sample (nearest nanosecond).
     mov rax, rbx
     mov ecx, 1000000000
@@ -329,7 +376,10 @@ LOCALFN tt_anchor_samples
 .Ltt_sample_sample_ready:
     sub rax, rbx
     jo .Ltt_sample_bad
+    xor edx, edx
     mov rcx, rbx
+    sub rcx, [rip+track_time_lead]
+    cmovb rcx, rdx                     # the silent start anchors sample zero
     mov rdx, rax
     call track_time_event
     test eax, eax
@@ -509,6 +559,8 @@ FN track_time_finish
     mov rcx, r14                       # source start
     mov r8, rbx
     sub r8, [rip+track_start_trim]
+    add r8, [rip+track_time_rest]
+    jo .Ltt_finish_bad
     add r8, r13                        # requested media start
     jo .Ltt_finish_bad
     test r8, r8
