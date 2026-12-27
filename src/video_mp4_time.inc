@@ -233,7 +233,9 @@ LOCALFN vm_sort
     ret
 ENDFN vm_sort
 
-LOCALFN vm_times
+# RCX=ctx. Records hold unsigned decode units, signed composition offsets and
+# decode spans; replaces them with nanoseconds and display intervals ->1/0.
+FN vm_times
     push rbx
     push rbp
     push rsi

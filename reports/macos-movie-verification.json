@@ -8,12 +8,12 @@
       "input_sha256": "c96d64b953b6b48acefcc8e39dd6e75236495c00d7921b12565a87c5b2df915f",
       "presented": 74,
       "dropped": 0,
-      "worst_late_ms": 3.69,
-      "mean_late_ms": 1.42,
-      "audio_vs_host_drift_ms": 3.33,
-      "longest_tick_ms": 4.74,
+      "worst_late_ms": 2.44,
+      "mean_late_ms": 1.2,
+      "audio_vs_host_drift_ms": 0.56,
+      "longest_tick_ms": 0.88,
       "exact_seeks": 24,
-      "slowest_seek_ms": 21.8,
+      "slowest_seek_ms": 15.0,
       "end_ns": 4000000000
     },
     {
@@ -22,12 +22,12 @@
       "input_sha256": "b992f7207b0120a5c8e7b921dee06557ac55955dfd2aa9cf8c18df1687954625",
       "presented": 74,
       "dropped": 0,
-      "worst_late_ms": 3.02,
-      "mean_late_ms": 1.45,
-      "audio_vs_host_drift_ms": 4.36,
-      "longest_tick_ms": 3.38,
+      "worst_late_ms": 2.47,
+      "mean_late_ms": 1.3,
+      "audio_vs_host_drift_ms": 2.97,
+      "longest_tick_ms": 0.9,
       "exact_seeks": 24,
-      "slowest_seek_ms": 21.8,
+      "slowest_seek_ms": 14.0,
       "end_ns": 4000000000
     },
     {
@@ -36,12 +36,12 @@
       "input_sha256": "83af72a3f88cec1b57024c38ef3888469629b7772b0de21e6c10921a1f2b359d",
       "presented": 74,
       "dropped": 0,
-      "worst_late_ms": 2.93,
-      "mean_late_ms": 1.44,
-      "audio_vs_host_drift_ms": 3.77,
-      "longest_tick_ms": 5.4,
+      "worst_late_ms": 2.52,
+      "mean_late_ms": 1.26,
+      "audio_vs_host_drift_ms": 2.9,
+      "longest_tick_ms": 1.07,
       "exact_seeks": 24,
-      "slowest_seek_ms": 18.8,
+      "slowest_seek_ms": 12.6,
       "end_ns": 3000000000
     },
     {
@@ -50,12 +50,12 @@
       "input_sha256": "a513473e86852a0873a200cbe99d5fbe5ba2d1e88a863be14dd423fff1df9744",
       "presented": 74,
       "dropped": 0,
-      "worst_late_ms": 3.0,
-      "mean_late_ms": 1.68,
-      "audio_vs_host_drift_ms": 1.55,
-      "longest_tick_ms": 3.67,
+      "worst_late_ms": 2.35,
+      "mean_late_ms": 1.16,
+      "audio_vs_host_drift_ms": 0.43,
+      "longest_tick_ms": 0.51,
       "exact_seeks": 24,
-      "slowest_seek_ms": 47.2,
+      "slowest_seek_ms": 34.6,
       "end_ns": 3000000000
     },
     {
@@ -64,12 +64,12 @@
       "input_sha256": "05b51a69f17b60cd4397dc0e43bcef7c7c9d71ecefb79460ee5bfb419a8c4784",
       "presented": 74,
       "dropped": 0,
-      "worst_late_ms": 2.92,
-      "mean_late_ms": 1.32,
-      "audio_vs_host_drift_ms": 2.0,
-      "longest_tick_ms": 3.71,
+      "worst_late_ms": 2.48,
+      "mean_late_ms": 1.25,
+      "audio_vs_host_drift_ms": 0.52,
+      "longest_tick_ms": 0.9,
       "exact_seeks": 24,
-      "slowest_seek_ms": 16.0,
+      "slowest_seek_ms": 14.8,
       "end_ns": 3000000000
     },
     {
@@ -78,12 +78,12 @@
       "input_sha256": "e239ca738c6514e7edb2eb0ed8fe5c9acc9395fec07599c0d7b623c53ff2fde8",
       "presented": 44,
       "dropped": 0,
-      "worst_late_ms": 5.23,
-      "mean_late_ms": 1.58,
-      "audio_vs_host_drift_ms": 2.73,
-      "longest_tick_ms": 4.03,
+      "worst_late_ms": 2.5,
+      "mean_late_ms": 1.2,
+      "audio_vs_host_drift_ms": 0.61,
+      "longest_tick_ms": 0.98,
       "exact_seeks": 24,
-      "slowest_seek_ms": 23.2,
+      "slowest_seek_ms": 12.2,
       "end_ns": 5000000000
     },
     {
@@ -92,12 +92,12 @@
       "input_sha256": "9626583fa1b5499cfdde7cde6ccb6c5aa5a90592f27ff0616d744ecb32ed04e3",
       "presented": 72,
       "dropped": 0,
-      "worst_late_ms": 3.0,
-      "mean_late_ms": 1.6,
-      "audio_vs_host_drift_ms": 70.21,
-      "longest_tick_ms": 10.62,
+      "worst_late_ms": 2.41,
+      "mean_late_ms": 1.18,
+      "audio_vs_host_drift_ms": 67.79,
+      "longest_tick_ms": 10.3,
       "exact_seeks": 24,
-      "slowest_seek_ms": 29.5,
+      "slowest_seek_ms": 12.1,
       "end_ns": 3999999999
     },
     {
@@ -106,12 +106,12 @@
       "input_sha256": "f9548f013de5183453d0cf631214032ef046e4acddd689e9cb625757a6578d86",
       "presented": 74,
       "dropped": 0,
-      "worst_late_ms": 2.98,
-      "mean_late_ms": 1.39,
-      "audio_vs_host_drift_ms": 3.32,
-      "longest_tick_ms": 4.85,
+      "worst_late_ms": 2.48,
+      "mean_late_ms": 1.12,
+      "audio_vs_host_drift_ms": 0.52,
+      "longest_tick_ms": 0.96,
       "exact_seeks": 24,
-      "slowest_seek_ms": 12.1,
+      "slowest_seek_ms": 13.1,
       "end_ns": 4500000000
     },
     {
@@ -120,12 +120,12 @@
       "input_sha256": "62d08701b8769f14303f4ad0c2a7270f685b26dec63a53272dc756630cfe5b8f",
       "presented": 72,
       "dropped": 0,
-      "worst_late_ms": 3.0,
+      "worst_late_ms": 2.65,
       "mean_late_ms": 1.31,
-      "audio_vs_host_drift_ms": 2.38,
-      "longest_tick_ms": 3.82,
+      "audio_vs_host_drift_ms": 0.47,
+      "longest_tick_ms": 0.9,
       "exact_seeks": 24,
-      "slowest_seek_ms": 12.4,
+      "slowest_seek_ms": 8.8,
       "end_ns": 3066666667
     },
     {
@@ -134,13 +134,83 @@
       "input_sha256": "914d0e92afc202bb34fa4782cb05503cef1e31665b5ff7ea56906accf5fa09af",
       "presented": 74,
       "dropped": 0,
-      "worst_late_ms": 3.29,
-      "mean_late_ms": 1.62,
-      "audio_vs_host_drift_ms": 1.51,
-      "longest_tick_ms": 2.31,
+      "worst_late_ms": 2.48,
+      "mean_late_ms": 1.18,
+      "audio_vs_host_drift_ms": 0.32,
+      "longest_tick_ms": 0.44,
       "exact_seeks": 24,
-      "slowest_seek_ms": 32.7,
+      "slowest_seek_ms": 31.8,
       "end_ns": 4000000000
+    },
+    {
+      "name": "mkv-aac",
+      "pictures": 120,
+      "input_sha256": "ac9d7d477d322e3eb7205465f2271e17b4ad084155633b740cd3739809059041",
+      "presented": 74,
+      "dropped": 0,
+      "worst_late_ms": 2.5,
+      "mean_late_ms": 1.24,
+      "audio_vs_host_drift_ms": 0.59,
+      "longest_tick_ms": 0.88,
+      "exact_seeks": 24,
+      "slowest_seek_ms": 12.0,
+      "end_ns": 4010666666
+    },
+    {
+      "name": "mkv-opus",
+      "pictures": 90,
+      "input_sha256": "5a8ea1a892135d73ec1fbc7372e814736e34af443da0f9b59935b7c76a5a343c",
+      "presented": 74,
+      "dropped": 0,
+      "worst_late_ms": 2.5,
+      "mean_late_ms": 1.12,
+      "audio_vs_host_drift_ms": 0.43,
+      "longest_tick_ms": 0.79,
+      "exact_seeks": 24,
+      "slowest_seek_ms": 13.2,
+      "end_ns": 3000333333
+    },
+    {
+      "name": "mkv-flac-44100",
+      "pictures": 90,
+      "input_sha256": "330414388c7103adf3541d54830afe139544e3591092a4b50ba6146c261fa872",
+      "presented": 44,
+      "dropped": 0,
+      "worst_late_ms": 2.4,
+      "mean_late_ms": 1.42,
+      "audio_vs_host_drift_ms": 2.88,
+      "longest_tick_ms": 0.93,
+      "exact_seeks": 24,
+      "slowest_seek_ms": 12.0,
+      "end_ns": 5000333333
+    },
+    {
+      "name": "mkv-ac3-long",
+      "pictures": 90,
+      "input_sha256": "f9561e2c310d59bdfbdb51b4e6e6594ee67f7fae4d116d397fb3e7c3ad145cc5",
+      "presented": 74,
+      "dropped": 0,
+      "worst_late_ms": 2.52,
+      "mean_late_ms": 1.14,
+      "audio_vs_host_drift_ms": 0.54,
+      "longest_tick_ms": 0.92,
+      "exact_seeks": 24,
+      "slowest_seek_ms": 12.3,
+      "end_ns": 4500000000
+    },
+    {
+      "name": "mkv-video-only",
+      "pictures": 90,
+      "input_sha256": "9e814efc1f471c4c234f64476222153a9e27a4a4e627e5a7c0a831204eb83166",
+      "presented": 74,
+      "dropped": 0,
+      "worst_late_ms": 2.51,
+      "mean_late_ms": 1.29,
+      "audio_vs_host_drift_ms": 0.57,
+      "longest_tick_ms": 0.85,
+      "exact_seeks": 24,
+      "slowest_seek_ms": 11.7,
+      "end_ns": 3000333333
     },
     {
       "name": "video-only",
@@ -148,12 +218,12 @@
       "input_sha256": "fac44ea9ba617bd7397da86cd3ba91772a864bbda50f4a29ce6f2da6039e4181",
       "presented": 74,
       "dropped": 0,
-      "worst_late_ms": 2.97,
-      "mean_late_ms": 1.35,
-      "audio_vs_host_drift_ms": 2.67,
-      "longest_tick_ms": 4.26,
+      "worst_late_ms": 2.44,
+      "mean_late_ms": 1.23,
+      "audio_vs_host_drift_ms": 0.51,
+      "longest_tick_ms": 0.88,
       "exact_seeks": 24,
-      "slowest_seek_ms": 9.7,
+      "slowest_seek_ms": 12.0,
       "end_ns": 2999999999
     },
     {
@@ -162,12 +232,12 @@
       "input_sha256": "25a356cb1acf495d981c8f922f1f06361f5ca4a96be7fe68be936fc382f52d9b",
       "presented": 74,
       "dropped": 0,
-      "worst_late_ms": 2.89,
-      "mean_late_ms": 1.48,
-      "audio_vs_host_drift_ms": 4.02,
-      "longest_tick_ms": 5.35,
+      "worst_late_ms": 2.51,
+      "mean_late_ms": 1.19,
+      "audio_vs_host_drift_ms": 0.56,
+      "longest_tick_ms": 6.24,
       "exact_seeks": 24,
-      "slowest_seek_ms": 22.6,
+      "slowest_seek_ms": 24.6,
       "end_ns": 3000000000
     }
   ],
@@ -177,12 +247,12 @@
     "input_sha256": "c96d64b953b6b48acefcc8e39dd6e75236495c00d7921b12565a87c5b2df915f",
     "presented": 113,
     "dropped": 0,
-    "worst_late_ms": 2.98,
-    "mean_late_ms": 1.43,
-    "audio_vs_host_drift_ms": 3.01,
-    "longest_tick_ms": 4.74,
+    "worst_late_ms": 2.96,
+    "mean_late_ms": 1.31,
+    "audio_vs_host_drift_ms": 2.09,
+    "longest_tick_ms": 4.04,
     "exact_seeks": 24,
-    "slowest_seek_ms": 27.7,
+    "slowest_seek_ms": 26.8,
     "end_ns": 4000000000
   },
   "windows": [
@@ -203,27 +273,40 @@
       "height": 64
     }
   ],
-  "app": {
-    "stages": 14,
-    "layer_pictures_compared": 4,
-    "movie_window": [
-      620,
-      300
-    ]
-  },
+  "app": [
+    {
+      "movie": "aac-48000.mp4",
+      "stages": 14,
+      "layer_pictures_compared": 4,
+      "movie_window": [
+        620,
+        300
+      ]
+    },
+    {
+      "movie": "mkv-aac.mkv",
+      "stages": 14,
+      "layer_pictures_compared": 4,
+      "movie_window": [
+        620,
+        300
+      ]
+    }
+  ],
   "sources": {
-    "src/mac/movie.s": "cf51e755ba21a2b4a0309c42e1eb8a278905c3ab797f9155a5b6fb23bf20a1c9",
+    "src/mac/movie.s": "915a6bf627fd9757e4b58de6fb03849a20dcad8587f5391bf686c48771160ab7",
     "src/mac/movie_window.s": "97bf27b5acc36f417b579998f55f4038ad027735bb905ed2266541011b607081",
     "src/mac/ui.s": "191edff1aafe0204bb36e1cabd99e2c15bff3b310f21c630046c0de196f1ba1d",
-    "src/mac/video.s": "e1d116f1facde144d7f3d42721405e7a193d31d9a1d3a28727659ab1808dfa38",
+    "src/mac/video.s": "538e11d00d80d6cba8d00b47292fba9bba8c8ac58a28f63f0104588dc3b4d6c5",
     "src/mac/audio.s": "1ce8d525cbe52ee3b0e7621645cf7a86d9d8626d495b9f3f6902b8aff6afc72a",
     "src/video_sync.s": "9d021b0bce288f7e01229b89e5c5a176249a3fe37a450ec53f82edaba1d57a91",
+    "src/video_mkv.s": "292be6576c7dfa587245c4e75e94b57583d92c30689b6e41e1e837085c14a1c7",
     "src/audio_clock.s": "f1f5c6b2045ee736f2111800a72735909c7e678f629d2db541ed6cdcc4fabbd0",
     "tests/mac-movie-playback.c": "37c432b0de7e50a8103f35909b5b50d6cf213252b1ea98f736673f68bf06bbf3",
-    "tests/mac-movie-window.m": "9fe87018e80af4edffd5d1a795fc65beea69ccfe7f5be5465d11ef57827a3458",
-    "tests/mac-app-movie.m": "03649c105da8ba58f31472b5579f99a3fd3732a5b4fdd906caefc19621d9b6d6",
-    "tests/verify-macos-movie.py": "7ee559955c08d32a80ef19d9b3c46c2e0373ad91e8be6c84450990ee38735557"
+    "tests/mac-movie-window.m": "dfb7c0382c11d891eafa0efb561151bef418d05a494351b67414ceafb1895354",
+    "tests/mac-app-movie.m": "2b691317a30eaec895f4492d30ce340a111a4d15c479eff65930ed9360ce0b52",
+    "tests/verify-macos-movie.py": "a1574ffc4526da59b58a6d91c6dae07411d04d1e8a832c3feed370782c7aa154"
   },
-  "cli_sha256": "a676b5db082b89fa812aa26291dfde5a0e902cbd2f6cba4ab72b1d5ea6473da1",
+  "cli_sha256": "c0f53335fcd185777fb38c1fd5eda45112c2c28c59341b742bc73e40d20c62c0",
   "scope": "Real Core Audio sessions at volume zero with indexed pictures. Lateness is relative to the engine's AudioQueue position; physical speaker/display latency is not measured."
 }

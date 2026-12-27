@@ -1,7 +1,7 @@
 # Mac video: hardware decoding and synchronized playback
 
-The LAMP app plays H.264 video from MP4/MOV and Annex B files, and the native Mac
-command line plays, checks and exports them. An MP4/MOV file's audio plays with it, and the heard audio
+The LAMP app plays H.264 video from MP4/MOV, Matroska and Annex B files, and the
+native Mac command line plays, checks and exports them. A file's audio plays with it, and the heard audio
 position decides when each picture appears.
 
 ```sh
@@ -18,7 +18,7 @@ its own partial output after a failure or Ctrl+C.
 In the app, open or drop a movie as any other file. The picture appears above the
 usual controls, which act on both streams; the window grows to fit it, and in
 fullscreen the picture covers the whole window. Opening an audio file, or an MP4
-without supported video, returns to the audio view. The command opens a window of
+or Matroska file without supported video, returns to the audio view. The command opens a window of
 its own. Keys work in both:
 
 | Control | Action |
@@ -33,8 +33,9 @@ its own. Keys work in both:
 
 ## How it works
 
-The demuxing and H.264 syntax are the [shared assembly reader](mp4-video.md)
-and [parser](h264-packets.md) that Windows uses, translated to ARM64. They
+The demuxing and H.264 syntax are the shared assembly readers for
+[MP4](mp4-video.md) and [Matroska](mkv-video.md) and the
+[parser](h264-packets.md) that Windows uses, translated to ARM64. They
 validate every picture, supply its timestamps and edit-clipped interval, and
 enforce the same [supported profiles](h264.md#supported-boundary). Unsupported
 or malformed pictures are refused before the system decoder sees them.
@@ -74,24 +75,25 @@ python3 tests/verify-macos-movie.py
 python3 tests/verify-macos-components.py
 ```
 
-[Decoding](../reports/macos-video-verification.json): 85 encoded files, 4,286
-pictures and 452,690,070 NV12 bytes equal independent FFmpeg decodes exactly.
+[Decoding](../reports/macos-video-verification.json): 109 encoded files,
+6,116 pictures and 547,827,270 NV12 bytes equal independent FFmpeg decodes exactly.
 They cover Baseline/Main/High, CABAC, weights, scaling matrices, 16 references,
 B-pyramids, open GOPs, multiple slices, four-sided crops, full range, VFR, edits,
-fragments and MOV. Every file also passes replay from several positions,
+fragments, MOV and Matroska remuxes. Every file also passes replay from several positions,
 cancellation, repeated reopening with released memory, and timestamps compared
-with FFprobe. Thirteen refusals and controlled failures check High 10, 4:2:2,
-interlaced, truncated and audio-only input, existing and aliased outputs, a
+with FFprobe. Nineteen refusals and controlled failures check High 10, 4:2:2,
+HEVC, interlaced, truncated and audio-only input, existing and aliased outputs, a
 write failure and Ctrl+C.
 
-[Playback](../reports/macos-movie-verification.json): twelve stream shapes play
+[Playback](../reports/macos-movie-verification.json): seventeen stream shapes play
 through the real default output at volume zero, with an index drawn into every
-picture: AAC, ALAC, MP3 and Opus at 44.1/48 kHz, VFR, fragments, open GOPs, audio
-shorter and longer than the video, no audio, and Annex B. No picture was dropped
-and all 288 paused seeks showed the picture whose interval contains the target.
+picture: AAC, ALAC, MP3 and Opus in MP4/MOV, AAC, Opus, FLAC and AC-3 in
+Matroska, 44.1/48 kHz, VFR, fragments, open GOPs, audio shorter and longer than
+the video, no audio, and Annex B. No picture was dropped
+and all 408 paused seeks showed the picture whose interval contains the target.
 Pause, stepping, end of file and replay are checked for each. In a run by
 itself, pictures appeared at most 3.0 ms after the audio position reached their
-time (1.4 ms on average), including the test's own 2 ms polling interval. The
+time (1.3 ms on average), including the test's own 2 ms polling interval. The
 window test compares the pixels its display layer reports with the scheduled
 picture. The app's own shell is driven through its buttons, timeline, keys and
 open handler, including switches between video, audio and audio-only MP4. Its
@@ -103,7 +105,7 @@ other refresh rates.
 
 ## Remaining work
 
-Matroska and other video containers, HEVC/VP9/AV1, higher bit depths, HDR,
+Other video containers, HEVC/VP9/AV1, higher bit depths, HDR,
 rotation, deinterlacing, screenshots, subtitles and track selection are not
 implemented. The app has no video queue, playlist or resume. Decoding runs on the window's thread, so very large pictures
 may delay it. A picture with a left or top crop is exported exactly but is

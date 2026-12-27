@@ -118,7 +118,8 @@ LOCALFN vm_child
 ENDFN vm_child
 
 # RCX=ctx,RDX=&{reserved pointer,committed bytes},R8=needed,R9=reservation cap.
-LOCALFN vm_commit
+# Shared with the Matroska index, which fills the same records.
+FN vm_commit
     push rbx
     push rsi
     push rdi

@@ -14,11 +14,13 @@ static NSWindow*window(void){for(NSWindow*w in NSApp.windows)if([w.contentView i
 static void key(unsigned short code){NSWindow*w=window();CHECK(w);NSEvent*e=[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:w.windowNumber context:nil characters:@"" charactersIgnoringModifiers:@"" isARepeat:NO keyCode:code];[w.contentView keyDown:e];}
 static void check_layer(void){
     AVSampleBufferDisplayLayer*l=(id)window().contentView.layer;CHECK([l isKindOfClass:AVSampleBufferDisplayLayer.class]);CHECK(l.status!=AVQueuedSampleBufferRenderingStatusFailed);
+    /* macOS stops refreshing a fully covered window, so its pixels are old. */
+    if(!(window().occlusionState&NSWindowOcclusionStateVisible))return;
     if(@available(macOS 14.4,*)){CVPixelBufferRef b=[l.sampleBufferRenderer copyDisplayedPixelBuffer];if(b){compared++;displayed=index_of(b);
         CHECK(lamp_movie_picture&&displayed==index_of(lamp_movie_picture));CVPixelBufferRelease(b);}}}
 /* Never take the desktop user's focus: their keys must not reach the test. */
 static void no_activation(id self,SEL sel,BOOL flag){(void)self;(void)sel;(void)flag;}
-static void show_only(id self,SEL sel,id sender){(void)sel;(void)sender;[self orderFrontRegardless];}
+static void show_only(id self,SEL sel,id sender){(void)sel;(void)sender;NSRect r=NSScreen.mainScreen.visibleFrame;[self setFrameOrigin:NSMakePoint(r.origin.x+10,r.origin.y+10+(getpid()%6)*110)];[self orderFrontRegardless];}
 static BOOL background_policy(id self,SEL sel,long policy){(void)self;(void)sel;(void)policy;return NO;}
 static BOOL never_key(id self,SEL sel){(void)self;(void)sel;return NO;}
 static int keys_from_outside;

@@ -107,6 +107,16 @@ def main():
         target = work/name
         ffmpeg('-i', GENERATED/'mp4-video/main-b.mp4', '-map', '0:v:0', '-c:v', 'copy', *options, target)
         inputs.append(('mov-video', target))
+    # The same pictures and audio, copied into Matroska.
+    originals = sorted([*(GENERATED/'mp4-video').glob('*.mp4'), *(GENERATED/'h264-packet').glob('*.mp4'),
+                        *(GENERATED/'mp4-play').glob('*.mp4')])
+
+    def remux(source):
+        target = work/f'{source.parent.name}-{source.stem}.mkv'
+        ffmpeg('-i', source, '-map', '0', '-c', 'copy', target)
+        return 'mkv-video', target
+    with ThreadPoolExecutor(4) as pool:
+        inputs += pool.map(remux, originals)
 
     def exact(item):
         kind, source = item
@@ -162,6 +172,7 @@ def main():
 
     # Refusals happen before output exists; owned partial output is removed.
     failures = []
+    encoders = call('ffmpeg', '-hide_banner', '-encoders').stdout.decode()
     base = GENERATED/'mp4-video/base.mp4'
 
     def refuse(name, source, expected=1, message=INPUT_ERROR):
@@ -181,6 +192,20 @@ def main():
         path = work/(name+'.mp4')
         ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=192x112:rate=24', '-frames:v', '4', '-c:v', 'libx264', *options, path)
         refuse(name, path)
+    for name, codec in [('hevc.mkv', ['-c:v', 'libx265', '-x265-params', 'log-level=none']), ('high10.mkv', ['-c:v', 'libx264', '-pix_fmt', 'yuv420p10le'])]:
+        path = work/name
+        if ' '+codec[1]+' ' not in encoders:
+            continue
+        ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=192x112:rate=24', '-frames:v', '4', *codec, path)
+        refuse(name, path)
+    copied = (work/'mp4-video-base.mkv').read_bytes()
+    for name, data in [('mkv-truncated', copied[:-9]), ('mkv-header', copied[:200]), ('mkv-magic', copied[:4]+bytes(60))]:
+        path = work/(name+'.mkv')
+        path.write_bytes(data)
+        refuse(name, path)
+    path = work/'audio-only.mka'
+    ffmpeg('-f', 'lavfi', '-i', 'sine=d=0.2', '-c:a', 'flac', path)
+    refuse('audio-only-mka', path)
     path = work/'audio-only.m4a'
     ffmpeg('-f', 'lavfi', '-i', 'sine=d=0.2', '-c:a', 'aac', path)
     refuse('audio-only', path)
@@ -226,7 +251,7 @@ def main():
     print(f'{len(failures)} refusals and controlled failures', flush=True)
 
     sources = ['src/mac/video.s', 'src/mac/cli_video.inc', 'src/mac/bridge.s', 'src/mac/platform.s', 'src/h264.s',
-               'src/video_mp4.s', 'src/video_mp4_h264.s', 'tests/mac-video-oracle.c', 'tests/verify-macos-video.py']
+               'src/video_mp4.s', 'src/video_mkv.s', 'src/video_mp4_h264.s', 'tests/mac-video-oracle.c', 'tests/verify-macos-video.py']
     report = dict(result='passed', platform=platform.platform(), machine=platform.machine(),
                   reference=call('ffmpeg', '-version').stdout.decode().splitlines()[0],
                   scope='Shared assembly demuxing/parsing with VideoToolbox decoding: CPU-visible NV12, metadata and ownership. No window, audio clock, latency or power measurement.',

@@ -46,7 +46,7 @@ build/macos/lamp-cli --check 'Music/track.opus'
 build/macos/lamp-cli --decode 'Music/track.ogg' 'track.f32'
 ```
 
-The Mac app has Open, Finder file-open/drop handlers, playlist playback, pause/replay, stop, timeline seeking and volume controls. Cmd+O opens; Cmd+Q quits. The CLI supports multi-file queues, `--repeat`, `--start`, `--resume`, `--rate HZ`, `--track`, `--tags`, `--chapters` and `--cover`. The CLI also supports next/previous, arrow and chapter keys, and repeat toggling. `--video-play` plays H.264 MP4/MOV files with their audio ([Mac video](docs/macos-video.md)). Device controls and additional AppKit controls remain in progress. The current shared decoders build natively on ARM64, and the local bundle is ad-hoc signed. See [Mac build strategy, controls, verification and limits](docs/macos.md). The published v0.3.0 download remains Windows-only.
+The Mac app has Open, Finder file-open/drop handlers, playlist playback, pause/replay, stop, timeline seeking and volume controls. Cmd+O opens; Cmd+Q quits. The CLI supports multi-file queues, `--repeat`, `--start`, `--resume`, `--rate HZ`, `--track`, `--tags`, `--chapters` and `--cover`. The CLI also supports next/previous, arrow and chapter keys, and repeat toggling. `--video-play` plays H.264 MP4/MOV and Matroska files with their audio ([Mac video](docs/macos-video.md)). Device controls and additional AppKit controls remain in progress. The current shared decoders build natively on ARM64, and the local bundle is ad-hoc signed. See [Mac build strategy, controls, verification and limits](docs/macos.md). The published v0.3.0 download remains Windows-only.
 
 On Linux x86-64, `./build.sh` produces a static `build/lamp-cli` with the same decoders, playback, checks and export. It plays through PulseAudio or PipeWire's pulse server by speaking their native protocol directly:
 
@@ -71,7 +71,7 @@ When many short files decode ahead, navigation still follows the file being hear
 
 | Format | Current support |
 | --- | --- |
-| H.264 (Mac app and CLI) | Experimental MP4/MOV playback synchronized to the heard audio, with exact seeking, pause and stepping; Annex B video; the same 8-bit Baseline/Main/High subset, checking and NV12 export, decoded by VideoToolbox; [commands and limits](docs/macos-video.md) |
+| H.264 (Mac app and CLI) | Experimental MP4/MOV and Matroska playback synchronized to the heard audio, with exact seeking, pause and stepping; Annex B video; the same 8-bit Baseline/Main/High subset, checking and NV12 export, decoded by VideoToolbox; [commands and limits](docs/macos-video.md) |
 | H.264 (Windows CLI) | Experimental Annex B and MP4/MOV Baseline/Main/High 8-bit I/P/B video-only playback, CABAC/CAVLC, P/B weights, 8×8/custom quantization, retained references, pause/step and display-order NV12 export; MP4 uses file timestamps and supported edits; higher bit depths and A/V sync remain unfinished; [commands and limits](docs/h264.md) |
 | AIFF / AIFC | Signed PCM 1–32-bit, AIFC byte-order/fixed-container variants, float32/64, G.711, IMA4 and GSM 06.10; 1–8 channels, ordered Core Audio layouts, rounded 8–192 kHz output |
 | WAV | Little-endian RIFF/RF64/BW64, Sony Wave64 and big-endian RIFX audio framing, PCM 8/16/24/32-bit or float32/64; 1–8 channels, extensible valid bits/layouts, 8–192 kHz; G.711 A-law/µ-law, 2–5-bit IMA and Microsoft ADPCM, G.726, G.722 and GSM 06.10, MPEG audio and AC-3 data; [details](docs/wav.md#compressed-audio) |

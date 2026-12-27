@@ -1,0 +1,1107 @@
+{
+  "result": "passed",
+  "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+  "cpu_only": true,
+  "models": [
+    {
+      "name": "simple",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "b-pictures",
+      "packets": 14,
+      "checks": 9412
+    },
+    {
+      "name": "groups",
+      "packets": 10,
+      "checks": 9124
+    },
+    {
+      "name": "group-spans",
+      "packets": 7,
+      "checks": 8908
+    },
+    {
+      "name": "mixed-groups",
+      "packets": 9,
+      "checks": 9052
+    },
+    {
+      "name": "one",
+      "packets": 1,
+      "checks": 8476
+    },
+    {
+      "name": "one-span",
+      "packets": 1,
+      "checks": 8476
+    },
+    {
+      "name": "none",
+      "packets": 0,
+      "checks": 8405
+    },
+    {
+      "name": "negative",
+      "packets": 9,
+      "checks": 9052
+    },
+    {
+      "name": "negative-b",
+      "packets": 10,
+      "checks": 9124
+    },
+    {
+      "name": "equal-times",
+      "packets": 6,
+      "checks": 8836
+    },
+    {
+      "name": "zero-span",
+      "packets": 4,
+      "checks": 8692
+    },
+    {
+      "name": "hidden",
+      "packets": 8,
+      "checks": 8980
+    },
+    {
+      "name": "empty-picture",
+      "packets": 6,
+      "checks": 8836
+    },
+    {
+      "name": "period",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "delay",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "scale-1",
+      "packets": 9,
+      "checks": 9052
+    },
+    {
+      "name": "scale-odd",
+      "packets": 9,
+      "checks": 9052
+    },
+    {
+      "name": "late-clock",
+      "packets": 9,
+      "checks": 9052
+    },
+    {
+      "name": "late-info",
+      "packets": 9,
+      "checks": 9052
+    },
+    {
+      "name": "unknown-clusters",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "unknown-cues",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "unknown-both",
+      "packets": 12,
+      "checks": 9268
+    },
+    {
+      "name": "unknown-late-clock",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "webm",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "padding",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "foreign",
+      "packets": 8,
+      "checks": 8980
+    },
+    {
+      "name": "wide-number",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "wide-vint",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "trailing",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "random-000",
+      "packets": 22,
+      "checks": 9988
+    },
+    {
+      "name": "random-001",
+      "packets": 16,
+      "checks": 9556
+    },
+    {
+      "name": "random-002",
+      "packets": 16,
+      "checks": 9556
+    },
+    {
+      "name": "random-003",
+      "packets": 17,
+      "checks": 9628
+    },
+    {
+      "name": "random-004",
+      "packets": 23,
+      "checks": 10060
+    },
+    {
+      "name": "random-005",
+      "packets": 24,
+      "checks": 10132
+    },
+    {
+      "name": "random-006",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "random-007",
+      "packets": 37,
+      "checks": 11068
+    },
+    {
+      "name": "random-008",
+      "packets": 26,
+      "checks": 10276
+    },
+    {
+      "name": "random-009",
+      "packets": 9,
+      "checks": 9052
+    },
+    {
+      "name": "random-010",
+      "packets": 33,
+      "checks": 10780
+    },
+    {
+      "name": "random-011",
+      "packets": 38,
+      "checks": 11140
+    },
+    {
+      "name": "random-012",
+      "packets": 34,
+      "checks": 10852
+    },
+    {
+      "name": "random-013",
+      "packets": 19,
+      "checks": 9772
+    },
+    {
+      "name": "random-014",
+      "packets": 18,
+      "checks": 9700
+    },
+    {
+      "name": "random-015",
+      "packets": 22,
+      "checks": 9988
+    },
+    {
+      "name": "random-016",
+      "packets": 20,
+      "checks": 9844
+    },
+    {
+      "name": "random-017",
+      "packets": 1,
+      "checks": 8476
+    },
+    {
+      "name": "random-018",
+      "packets": 4,
+      "checks": 8692
+    },
+    {
+      "name": "random-019",
+      "packets": 21,
+      "checks": 9916
+    },
+    {
+      "name": "random-020",
+      "packets": 31,
+      "checks": 10636
+    },
+    {
+      "name": "random-021",
+      "packets": 12,
+      "checks": 9268
+    },
+    {
+      "name": "random-022",
+      "packets": 30,
+      "checks": 10564
+    },
+    {
+      "name": "random-023",
+      "packets": 1,
+      "checks": 8476
+    },
+    {
+      "name": "random-024",
+      "packets": 19,
+      "checks": 9772
+    },
+    {
+      "name": "random-025",
+      "packets": 5,
+      "checks": 8764
+    },
+    {
+      "name": "random-026",
+      "packets": 5,
+      "checks": 8764
+    },
+    {
+      "name": "random-027",
+      "packets": 17,
+      "checks": 9628
+    },
+    {
+      "name": "random-028",
+      "packets": 18,
+      "checks": 9700
+    },
+    {
+      "name": "random-029",
+      "packets": 32,
+      "checks": 10708
+    },
+    {
+      "name": "random-030",
+      "packets": 22,
+      "checks": 9988
+    },
+    {
+      "name": "random-031",
+      "packets": 6,
+      "checks": 8836
+    },
+    {
+      "name": "random-032",
+      "packets": 5,
+      "checks": 8764
+    },
+    {
+      "name": "random-033",
+      "packets": 10,
+      "checks": 9124
+    },
+    {
+      "name": "random-034",
+      "packets": 20,
+      "checks": 9844
+    },
+    {
+      "name": "random-035",
+      "packets": 12,
+      "checks": 9268
+    },
+    {
+      "name": "random-036",
+      "packets": 23,
+      "checks": 10060
+    },
+    {
+      "name": "random-037",
+      "packets": 9,
+      "checks": 9052
+    },
+    {
+      "name": "random-038",
+      "packets": 18,
+      "checks": 9700
+    },
+    {
+      "name": "random-039",
+      "packets": 39,
+      "checks": 11212
+    },
+    {
+      "name": "random-040",
+      "packets": 32,
+      "checks": 10708
+    },
+    {
+      "name": "random-041",
+      "packets": 23,
+      "checks": 10060
+    },
+    {
+      "name": "random-042",
+      "packets": 10,
+      "checks": 9124
+    },
+    {
+      "name": "random-043",
+      "packets": 37,
+      "checks": 11068
+    },
+    {
+      "name": "random-044",
+      "packets": 22,
+      "checks": 9988
+    },
+    {
+      "name": "random-045",
+      "packets": 22,
+      "checks": 9988
+    },
+    {
+      "name": "random-046",
+      "packets": 20,
+      "checks": 9844
+    },
+    {
+      "name": "random-047",
+      "packets": 32,
+      "checks": 10708
+    },
+    {
+      "name": "random-048",
+      "packets": 6,
+      "checks": 8836
+    },
+    {
+      "name": "random-049",
+      "packets": 5,
+      "checks": 8764
+    },
+    {
+      "name": "random-050",
+      "packets": 20,
+      "checks": 9844
+    },
+    {
+      "name": "random-051",
+      "packets": 6,
+      "checks": 8836
+    },
+    {
+      "name": "random-052",
+      "packets": 38,
+      "checks": 11140
+    },
+    {
+      "name": "random-053",
+      "packets": 35,
+      "checks": 10924
+    },
+    {
+      "name": "random-054",
+      "packets": 10,
+      "checks": 9124
+    },
+    {
+      "name": "random-055",
+      "packets": 19,
+      "checks": 9772
+    },
+    {
+      "name": "random-056",
+      "packets": 17,
+      "checks": 9628
+    },
+    {
+      "name": "random-057",
+      "packets": 8,
+      "checks": 8980
+    },
+    {
+      "name": "random-058",
+      "packets": 14,
+      "checks": 9412
+    },
+    {
+      "name": "random-059",
+      "packets": 15,
+      "checks": 9484
+    },
+    {
+      "name": "random-060",
+      "packets": 17,
+      "checks": 9628
+    },
+    {
+      "name": "random-061",
+      "packets": 7,
+      "checks": 8908
+    },
+    {
+      "name": "random-062",
+      "packets": 35,
+      "checks": 10924
+    },
+    {
+      "name": "random-063",
+      "packets": 20,
+      "checks": 9844
+    },
+    {
+      "name": "random-064",
+      "packets": 25,
+      "checks": 10204
+    },
+    {
+      "name": "random-065",
+      "packets": 5,
+      "checks": 8764
+    },
+    {
+      "name": "random-066",
+      "packets": 6,
+      "checks": 8836
+    },
+    {
+      "name": "random-067",
+      "packets": 17,
+      "checks": 9628
+    },
+    {
+      "name": "random-068",
+      "packets": 32,
+      "checks": 10708
+    },
+    {
+      "name": "random-069",
+      "packets": 21,
+      "checks": 9916
+    },
+    {
+      "name": "random-070",
+      "packets": 4,
+      "checks": 8692
+    },
+    {
+      "name": "random-071",
+      "packets": 35,
+      "checks": 10924
+    },
+    {
+      "name": "random-072",
+      "packets": 29,
+      "checks": 10492
+    },
+    {
+      "name": "random-073",
+      "packets": 3,
+      "checks": 8620
+    },
+    {
+      "name": "random-074",
+      "packets": 7,
+      "checks": 8908
+    },
+    {
+      "name": "random-075",
+      "packets": 31,
+      "checks": 10636
+    },
+    {
+      "name": "random-076",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "random-077",
+      "packets": 12,
+      "checks": 9268
+    },
+    {
+      "name": "random-078",
+      "packets": 8,
+      "checks": 8980
+    },
+    {
+      "name": "random-079",
+      "packets": 38,
+      "checks": 11140
+    },
+    {
+      "name": "random-080",
+      "packets": 27,
+      "checks": 10348
+    },
+    {
+      "name": "random-081",
+      "packets": 33,
+      "checks": 10780
+    },
+    {
+      "name": "random-082",
+      "packets": 26,
+      "checks": 10276
+    },
+    {
+      "name": "random-083",
+      "packets": 27,
+      "checks": 10348
+    },
+    {
+      "name": "random-084",
+      "packets": 27,
+      "checks": 10348
+    },
+    {
+      "name": "random-085",
+      "packets": 18,
+      "checks": 9700
+    },
+    {
+      "name": "random-086",
+      "packets": 12,
+      "checks": 9268
+    },
+    {
+      "name": "random-087",
+      "packets": 21,
+      "checks": 9916
+    },
+    {
+      "name": "random-088",
+      "packets": 35,
+      "checks": 10924
+    },
+    {
+      "name": "random-089",
+      "packets": 19,
+      "checks": 9772
+    },
+    {
+      "name": "random-090",
+      "packets": 16,
+      "checks": 9556
+    },
+    {
+      "name": "random-091",
+      "packets": 23,
+      "checks": 10060
+    },
+    {
+      "name": "random-092",
+      "packets": 22,
+      "checks": 9988
+    },
+    {
+      "name": "random-093",
+      "packets": 17,
+      "checks": 9628
+    },
+    {
+      "name": "random-094",
+      "packets": 10,
+      "checks": 9124
+    },
+    {
+      "name": "random-095",
+      "packets": 20,
+      "checks": 9844
+    },
+    {
+      "name": "random-096",
+      "packets": 16,
+      "checks": 9556
+    },
+    {
+      "name": "random-097",
+      "packets": 1,
+      "checks": 8476
+    },
+    {
+      "name": "random-098",
+      "packets": 10,
+      "checks": 9124
+    },
+    {
+      "name": "random-099",
+      "packets": 33,
+      "checks": 10780
+    },
+    {
+      "name": "random-100",
+      "packets": 14,
+      "checks": 9412
+    },
+    {
+      "name": "random-101",
+      "packets": 17,
+      "checks": 9628
+    },
+    {
+      "name": "random-102",
+      "packets": 7,
+      "checks": 8908
+    },
+    {
+      "name": "random-103",
+      "packets": 19,
+      "checks": 9772
+    },
+    {
+      "name": "random-104",
+      "packets": 12,
+      "checks": 9268
+    },
+    {
+      "name": "random-105",
+      "packets": 11,
+      "checks": 9196
+    },
+    {
+      "name": "random-106",
+      "packets": 23,
+      "checks": 10060
+    },
+    {
+      "name": "random-107",
+      "packets": 34,
+      "checks": 10852
+    },
+    {
+      "name": "random-108",
+      "packets": 32,
+      "checks": 10708
+    },
+    {
+      "name": "random-109",
+      "packets": 17,
+      "checks": 9628
+    },
+    {
+      "name": "random-110",
+      "packets": 10,
+      "checks": 9124
+    },
+    {
+      "name": "random-111",
+      "packets": 3,
+      "checks": 8620
+    },
+    {
+      "name": "random-112",
+      "packets": 36,
+      "checks": 10996
+    },
+    {
+      "name": "random-113",
+      "packets": 3,
+      "checks": 8620
+    },
+    {
+      "name": "random-114",
+      "packets": 21,
+      "checks": 9916
+    },
+    {
+      "name": "random-115",
+      "packets": 37,
+      "checks": 11068
+    },
+    {
+      "name": "random-116",
+      "packets": 28,
+      "checks": 10420
+    },
+    {
+      "name": "random-117",
+      "packets": 36,
+      "checks": 10996
+    },
+    {
+      "name": "random-118",
+      "packets": 27,
+      "checks": 10348
+    },
+    {
+      "name": "random-119",
+      "packets": 37,
+      "checks": 11068
+    }
+  ],
+  "tracks": [
+    "first",
+    "second-chosen",
+    "default-preferred",
+    "none-default",
+    "disabled-skipped",
+    "disabled-chosen",
+    "unsupported-skipped",
+    "audio-not-counted",
+    "padded-codec"
+  ],
+  "rejects": [
+    {
+      "name": "laced-1",
+      "error": 2
+    },
+    {
+      "name": "laced-2",
+      "error": 2
+    },
+    {
+      "name": "laced-3",
+      "error": 2
+    },
+    {
+      "name": "encodings",
+      "error": 2
+    },
+    {
+      "name": "hevc",
+      "error": 2
+    },
+    {
+      "name": "avc-vfw",
+      "error": 2
+    },
+    {
+      "name": "near-codec",
+      "error": 2
+    },
+    {
+      "name": "track-scale",
+      "error": 2
+    },
+    {
+      "name": "track-scale-bytes",
+      "error": 1
+    },
+    {
+      "name": "no-private",
+      "error": 2
+    },
+    {
+      "name": "short-private",
+      "error": 2
+    },
+    {
+      "name": "long-private",
+      "error": 2
+    },
+    {
+      "name": "number-zero",
+      "error": 2
+    },
+    {
+      "name": "audio-only",
+      "error": 2
+    },
+    {
+      "name": "disabled-only",
+      "error": 2
+    },
+    {
+      "name": "long-number",
+      "error": 1
+    },
+    {
+      "name": "empty-tracks",
+      "error": 2
+    },
+    {
+      "name": "no-tracks",
+      "error": 1
+    },
+    {
+      "name": "two-tracks",
+      "error": 1
+    },
+    {
+      "name": "unknown-tracks",
+      "error": 1
+    },
+    {
+      "name": "two-infos",
+      "error": 1
+    },
+    {
+      "name": "two-scales",
+      "error": 1
+    },
+    {
+      "name": "zero-scale",
+      "error": 1
+    },
+    {
+      "name": "huge-scale",
+      "error": 3
+    },
+    {
+      "name": "scale-overflow",
+      "error": 3
+    },
+    {
+      "name": "clock-overflow",
+      "error": 3
+    },
+    {
+      "name": "huge-clock",
+      "error": 3
+    },
+    {
+      "name": "no-clock",
+      "error": 1
+    },
+    {
+      "name": "two-clocks",
+      "error": 1
+    },
+    {
+      "name": "long-clock",
+      "error": 1
+    },
+    {
+      "name": "short-block",
+      "error": 1
+    },
+    {
+      "name": "empty-block",
+      "error": 1
+    },
+    {
+      "name": "zero-vint",
+      "error": 1
+    },
+    {
+      "name": "no-block",
+      "error": 1
+    },
+    {
+      "name": "two-blocks",
+      "error": 1
+    },
+    {
+      "name": "two-spans",
+      "error": 1
+    },
+    {
+      "name": "span-overflow",
+      "error": 3
+    },
+    {
+      "name": "unknown-block",
+      "error": 1
+    },
+    {
+      "name": "doctype",
+      "error": 2
+    },
+    {
+      "name": "no-doctype",
+      "error": 2
+    },
+    {
+      "name": "not-ebml",
+      "error": 1
+    },
+    {
+      "name": "not-segment",
+      "error": 1
+    },
+    {
+      "name": "truncated",
+      "error": 1
+    },
+    {
+      "name": "cluster-first",
+      "error": 1
+    },
+    {
+      "name": "header-only",
+      "error": 1
+    }
+  ],
+  "memory": [
+    {
+      "test": "alloc",
+      "name": "growth",
+      "result": "passed",
+      "allocation_failures": 4,
+      "allocation_cancellations": 4,
+      "checks": 74999
+    },
+    {
+      "test": "alloc",
+      "name": "one",
+      "result": "passed",
+      "allocation_failures": 3,
+      "allocation_cancellations": 3,
+      "checks": 58328
+    },
+    {
+      "test": "api",
+      "name": "simple",
+      "result": "passed",
+      "checks": 76518,
+      "independent_packets": 11
+    },
+    {
+      "test": "api",
+      "name": "none",
+      "result": "passed",
+      "checks": 75035,
+      "independent_packets": 0
+    },
+    {
+      "test": "api",
+      "name": "b-pictures",
+      "result": "passed",
+      "checks": 76911,
+      "independent_packets": 14
+    },
+    {
+      "test": "guard",
+      "name": "b-pictures",
+      "result": "passed",
+      "checks": 25780962,
+      "opens": 3074,
+      "packets": 2583,
+      "mutation_fingerprint": "a92a0be70161ba5a"
+    },
+    {
+      "test": "guard",
+      "name": "foreign",
+      "result": "passed",
+      "checks": 25793329,
+      "opens": 3074,
+      "packets": 2721,
+      "mutation_fingerprint": "b70547bd0ef4c7ae"
+    },
+    {
+      "test": "guard",
+      "name": "unknown-both",
+      "result": "passed",
+      "checks": 25701316,
+      "opens": 3074,
+      "packets": 1455,
+      "mutation_fingerprint": "a2aad46659b5f76a"
+    },
+    {
+      "test": "guard",
+      "name": "random-007",
+      "result": "passed",
+      "checks": 27232804,
+      "opens": 3074,
+      "packets": 22122,
+      "mutation_fingerprint": "a37b2c9c617f9c30"
+    }
+  ],
+  "limits": [
+    {
+      "pictures": 1048576,
+      "accepted": true
+    },
+    {
+      "pictures": 1048577,
+      "accepted": false
+    }
+  ],
+  "encoded": [
+    {
+      "name": "base",
+      "packets": 90
+    },
+    {
+      "name": "crop",
+      "packets": 60
+    },
+    {
+      "name": "dash",
+      "packets": 90
+    },
+    {
+      "name": "delay",
+      "packets": 90
+    },
+    {
+      "name": "every-frame",
+      "packets": 90
+    },
+    {
+      "name": "explicit",
+      "packets": 90
+    },
+    {
+      "name": "flat",
+      "packets": 45
+    },
+    {
+      "name": "high-b",
+      "packets": 90
+    },
+    {
+      "name": "hybrid",
+      "packets": 90
+    },
+    {
+      "name": "implicit",
+      "packets": 90
+    },
+    {
+      "name": "interleave",
+      "packets": 90
+    },
+    {
+      "name": "main-b",
+      "packets": 90
+    },
+    {
+      "name": "mixed",
+      "packets": 90
+    },
+    {
+      "name": "slices",
+      "packets": 60
+    },
+    {
+      "name": "vfr",
+      "packets": 30
+    }
+  ],
+  "sources": {
+    "src/video_mkv.s": "292be6576c7dfa587245c4e75e94b57583d92c30689b6e41e1e837085c14a1c7",
+    "src/video_mp4.s": "d07fcfa96151dcdf44f0026d07604b4922dec43cbbc5efeac51dfc2bea8db58f",
+    "src/video_mp4.inc": "1c9ea068b78c3f825fe045e55055512fb459b58aea214563538f8f8b44a34176",
+    "src/video_mp4_time.inc": "91fa6d7fc62530d6582abad37e7951f127e962d4fb09c1c1bae3e34b55e813b0",
+    "tests/mp4-video-oracle.c": "e23098405397b7e91793e7b4c8c530d0ee96b4ed8bb4e4530154f0ad6666fe62",
+    "tests/mkv_video_fixtures.py": "b55895a4feea86a129894291214b637c285d4d4111a21f782edb7142fc9ec67b",
+    "tests/verify-mkv-video.py": "d4d1af13fc3381a091508ebce823c75996ad2f92f7ea8f44aa52679134b3910f"
+  },
+  "object_sha256": "e5032eae5b31c5af76888d17757eb31c5c321f11f9a3f82438eea70516fe92d2"
+}

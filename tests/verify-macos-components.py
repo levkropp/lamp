@@ -24,6 +24,7 @@ SUITES = {
     'audio-clock': [],
     'mp4-video': ['--large'],
     'mp4-source': [],
+    'mkv-video': ['--large', '--encoded-dir', str(ROOT/'tests/generated/mp4-video')],
     'h264-file': ['--bin', BIN],
     'h264-reference': ['--bin', BIN],
     'h264-profile': ['--bin', BIN],

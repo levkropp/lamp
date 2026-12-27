@@ -79,7 +79,7 @@ FN _lamp_video_open
     PUT x9, _lamp_video_inputs
     b 5f
     // Playback reads parameter sets only: avcC, or the first Annex B picture.
-4:  GET w9, _lamp_video_is_mp4
+4:  GET w9, _lamp_video_timed
     cbnz w9, 5f
     bl next_parsed
     cmp w0, #1
@@ -127,7 +127,7 @@ FN _lamp_video_seek
     mov x19, x0
     bl _lamp_video_rewind
     cbz w0, 9f
-    GET w9, _lamp_video_is_mp4
+    GET w9, _lamp_video_timed
     cbz w9, 8f
     cmp x19, #0
     b.le 8f
@@ -240,7 +240,7 @@ FN _lamp_video_close
     cbz x0, 3f
     bl _munmap
     stp xzr, xzr, [x19]
-3:  PUT wzr, _lamp_video_is_mp4
+3:  PUT wzr, _lamp_video_timed
     PUT xzr, _lamp_video_inputs
     PUT xzr, _lamp_video_outputs
     PUT xzr, _lamp_video_end
@@ -277,7 +277,8 @@ flush_queue:
     LEAVE
     ret
 
-// path -> 1 when the file opens like MP4/MOV or Annex B, before any indexing.
+// path -> 1 when the file opens like MP4/MOV, Matroska/WebM or Annex B, before
+// any indexing.
 // Lets a player try video first without scanning ordinary audio files.
 FN _lamp_video_probe
     ENTER 16
@@ -310,12 +311,17 @@ FN _lamp_video_probe
     mov w11, #0x01000000
     cmp w9, w11
     csinc w20, w20, wzr, ne
+    mov w11, #0x451a // EBML
+    movk w11, #0xa3df, lsl #16
+    cmp w9, w11
+    csinc w20, w20, wzr, ne
 2:  mov w0, w20
     LEAVE
     ret
 
-// Recognize common MP4/MOV opening boxes; anything else is Annex B, as on
-// Windows. An already indexed file restarts with a greater epoch. -> 1/0
+// Recognize EBML and common MP4/MOV opening boxes; anything else is Annex B, as
+// on Windows. Both containers fill the same index, which restarts with a greater
+// epoch once it exists. -> 1/0
 open_parser:
     ENTER 32
     ADR x19, mp4
@@ -334,13 +340,21 @@ open_parser:
     mov w10, #0x10000 // three bytes, then any NAL header
     cmp w9, w10
     b.eq open_annex
+    ADR x22, _video_mkv_open
+    ldr w9, [x20]
+    mov w10, #0x451a // 1a 45 df a3
+    movk w10, #0xa3df, lsl #16
+    cmp w9, w10
+    b.eq 2f
+    ADR x22, _video_mp4_open
     ldr w9, [x20, #4]
     ADR x10, container_boxes
 1:  ldr w11, [x10], #4
     cbz w11, open_annex
     cmp w9, w11
     b.ne 1b
-    PUT w10, _lamp_video_is_mp4 // any nonzero value
+2:  mov w10, #1
+    PUT w10, _lamp_video_timed
     str xzr, [sp] // first supported enabled video track
     ADR x9, _lamp_video_cancel
     str x9, [sp, #8]
@@ -350,7 +364,7 @@ open_parser:
     mov x1, x20
     mov x2, x21
     mov x3, sp
-    bl _video_mp4_open
+    blr x22
     cbz w0, 3f
 reset_mp4:
     mov x0, x19
@@ -369,7 +383,7 @@ open_annex:
 // -> 1 one parsed picture, 0 end, -1 failure, 2 cooperative yield.
 next_parsed:
     ENTER
-    GET w9, _lamp_video_is_mp4
+    GET w9, _lamp_video_timed
     cbz w9, 1f
     ADR x0, mp4
     ADR x1, parser
@@ -385,7 +399,7 @@ next_parsed:
 // has no timestamps: 0). Reads no compressed payload. -> 1/0
 measure_end:
     ENTER
-    GET w9, _lamp_video_is_mp4
+    GET w9, _lamp_video_timed
     mov w0, #1
     cbz w9, 5f
     ADR x19, mp4
@@ -717,7 +731,7 @@ next_decode:
     str x23, [x10, #VQ_EPOCH]
     str w24, [x10, #VQ_POC]
     ADR x11, packet
-    GET w12, _lamp_video_is_mp4
+    GET w12, _lamp_video_timed
     cbz w12, 6f
     ldr w12, [x11, #PACKET_FLAGS]
 6:  str w12, [x10, #VQ_FLAGS]
@@ -772,7 +786,7 @@ next_pop: // one epoch is queued; take its lowest picture order count
     mov x0, x25
     bl _CVPixelBufferRelease
     b next_loop
-9:  GET w9, _lamp_video_is_mp4
+9:  GET w9, _lamp_video_timed
     cbz w9, 10f
     GET w9, have_time
     cbz w9, 10f
@@ -809,7 +823,7 @@ next_return:
 // The container packet's epoch and display interval, as the shared reader
 // documents them. -> 1 consistent
 check_packet:
-    GET w9, _lamp_video_is_mp4
+    GET w9, _lamp_video_timed
     cbz w9, 2f
     ADR x9, packet
     ldr x10, [x9, #PACKET_EPOCH]
@@ -982,7 +996,7 @@ container_boxes: // ftyp moov mdat free skip wide uuid pdin sidx styp
 .data
 .p2align 3
 .globl _lamp_video_picture, _lamp_video_show, _lamp_video_show_duration, _lamp_video_end
-.globl _lamp_video_inputs, _lamp_video_outputs, _lamp_video_cancel, _lamp_video_is_mp4
+.globl _lamp_video_inputs, _lamp_video_outputs, _lamp_video_cancel, _lamp_video_timed
 _lamp_video_picture: .quad 0
 _lamp_video_show: .quad 0
 _lamp_video_show_duration: .quad 0
@@ -1006,7 +1020,7 @@ failure: .long 0
 have_order: .long 0
 have_time: .long 0
 _lamp_video_cancel: .long 0
-_lamp_video_is_mp4: .long 0
+_lamp_video_timed: .long 0
 .bss
 .p2align 6
 parser: .zero HP_BYTES

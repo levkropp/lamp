@@ -1,6 +1,6 @@
 // --video-play INPUT | --video-check INPUT | --video-decode INPUT NEW.nv12,
 // matching the Windows commands: one input, a new output, exit status 0/1/2.
-// Playback also plays an MP4/MOV file's audio. Included by cli.s.
+// Playback also plays the file's audio. Included by cli.s.
 .text
 
 // argc, argv -> -1 when this is not a video command, else the exit status.
@@ -180,7 +180,7 @@ video_decode_opt: .asciz "--video-decode"
 cv_hardware: .asciz "hardware"
 cv_software: .asciz "software"
 cv_format: .asciz "video=h264 backend=videotoolbox decoder=%s format=nv12 width=%u height=%u coded_width=%u coded_height=%u frames=%llu\n"
-cv_input_message: .asciz "Unsupported, malformed or inaccessible H.264 Annex B/MP4/MOV video."
+cv_input_message: .asciz "Unsupported, malformed or inaccessible H.264 video (MP4/MOV, Matroska or Annex B)."
 cv_decoder_message: .asciz "VideoToolbox could not decode this H.264 video."
 cv_window_message: .asciz "No window can be opened in this session."
 cv_output_message: .asciz "Cannot create or write video output; existing files are preserved."

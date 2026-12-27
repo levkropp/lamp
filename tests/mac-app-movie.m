@@ -17,12 +17,12 @@ static NSString*text(NSString*part){for(NSView*v in window().contentView.subview
 static int index_of(CVPixelBufferRef b){CVPixelBufferLockBaseAddress(b,1);const unsigned char*p=CVPixelBufferGetBaseAddressOfPlane(b,0);size_t n=CVPixelBufferGetBytesPerRowOfPlane(b,0);int v=0;for(int i=0;i<16;i++)v|=(p[n*8+i*16+8]>128)<<i;CVPixelBufferUnlockBaseAddress(b,1);return v;}
 static void key(unsigned short c){NSWindow*w=window();[w.contentView keyDown:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:w.windowNumber context:nil characters:@"" charactersIgnoringModifiers:@"" isARepeat:NO keyCode:c]];}
 static void tick(void){[(id)NSApp.delegate performSelector:NSSelectorFromString(@"tick:") withObject:nil];}
-static void layer_matches(void){if(@available(macOS 14.4,*)){CVPixelBufferRef b=[((AVSampleBufferDisplayLayer*)video().layer).sampleBufferRenderer copyDisplayedPixelBuffer];if(b){compared++;CHECK(lamp_movie_picture&&index_of(b)==index_of(lamp_movie_picture));CVPixelBufferRelease(b);}}}
+static void layer_matches(void){if(!(window().occlusionState&NSWindowOcclusionStateVisible))return;/* covered windows are not refreshed */if(@available(macOS 14.4,*)){CVPixelBufferRef b=[((AVSampleBufferDisplayLayer*)video().layer).sampleBufferRenderer copyDisplayedPixelBuffer];if(b){compared++;CHECK(lamp_movie_picture&&index_of(b)==index_of(lamp_movie_picture));CVPixelBufferRelease(b);}}}
 static void open_file(const char*p){CHECK([(id)NSApp.delegate application:NSApp openFile:@(p)]||1);}
 static void nothing(id s,SEL c,BOOL f){(void)s;(void)c;(void)f;}
 static BOOL refuse(id s,SEL c,long p){(void)s;(void)c;(void)p;return NO;}
 static BOOL never(id s,SEL c){(void)s;(void)c;return NO;}
-static void show_only(id s,SEL c,id x){(void)c;(void)x;[s orderFrontRegardless];}
+static void show_only(id s,SEL c,id x){(void)c;(void)x;NSRect r=NSScreen.mainScreen.visibleFrame;[s setFrameOrigin:NSMakePoint(r.origin.x+300+(getpid()%4)*60,r.origin.y+10+(getpid()%4)*40)];[s orderFrontRegardless];}
 static NSUInteger mask(id s,SEL c){NSUInteger m=((NSUInteger(*)(id,SEL))real_mask)(s,c);return fake_fullscreen?m|NSWindowStyleMaskFullScreen:m;}
 static void replace(Class k,SEL s,IMP f){method_setImplementation(class_getInstanceMethod(k,s),f);}
 static void finished(id s,SEL c,id x){(void)s;(void)c;(void)x;CHECK(stage==14&&!lamp_allocated_bytes&&!lamp_movie_picture&&lamp_movie_state==0&&lamp_state==0);

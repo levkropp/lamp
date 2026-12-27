@@ -31,7 +31,7 @@ FN _lamp_movie_open
     mov w1, #0
     bl _lamp_video_open
     cbnz w0, 9f
-    GET w9, _lamp_video_is_mp4
+    GET w9, _lamp_video_timed
     cbnz w9, 3f
     mov x0, x19 // an elementary stream has no index: count its pictures
     mov w1, #1
@@ -42,7 +42,7 @@ FN _lamp_movie_open
     movk w1, #(LATE_NS >> 16), lsl #16
     bl _video_sync_init
     PUT xzr, movie_epoch
-    GET w9, _lamp_video_is_mp4
+    GET w9, _lamp_video_timed
     cbz w9, 1f // Annex B carries no audio
     mov w20, #1
     PUT w20, _lamp_start_paused
@@ -55,7 +55,7 @@ FN _lamp_movie_open
     PUT wzr, _lamp_error
     PUT wzr, _lamp_decode_error
 1:  bl measure_period
-    GET w9, _lamp_video_is_mp4
+    GET w9, _lamp_video_timed
     cbnz w9, 4f
     GET x0, _lamp_video_inputs
     bl nominal_time
@@ -173,7 +173,7 @@ fill:
     PUT w9, video_ended
     PUT w0, _lamp_movie_error
     b 9f
-2:  GET w9, _lamp_video_is_mp4
+2:  GET w9, _lamp_video_timed
     cbz w9, 3f
     GET x21, _lamp_video_show
     GET x22, _lamp_video_show_duration

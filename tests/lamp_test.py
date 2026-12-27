@@ -267,7 +267,10 @@ def mac_static(output, named, oracle):
                 '_lamp_stack_top: .quad 0\n_lamp_video_stack_top: .quad 0\n_lamp_clock_stack_top: .quad 0\n')
     shim = output.with_name(output.name + '-mac-shim.s')
     shim.write_text(''.join(text))
-    return [*named, runtime, shim], flags, ['-I' + str(ROOT / 'src/mac')]
+    # Apart from the oracle: Darwin preprocesses .s files, so its -D would apply.
+    assembled = shim.with_suffix('.o')
+    run(['xcrun', 'clang', '-arch', 'arm64', '-I', ROOT / 'src/mac', '-c', shim, '-o', assembled])
+    return [*named, runtime, assembled], flags, []
 
 
 def mac_link(output, objects, libraries, compile_sources):
@@ -378,7 +381,7 @@ def compile_c(output, sources, objects=(), defines=(), includes=(), fp='precise'
         objects, libraries, extra, built = mac_link(output, objects, libraries, compile_sources)
         flags += extra
         sources = built or sources
-    if MACOS and any(Path(p).name in ('liblamp-test.dylib', output.name + '-mac-shim.s') for p in (*objects, *libraries)):
+    if MACOS and any(Path(p).name in ('liblamp-test.dylib', output.name + '-mac-shim.o') for p in (*objects, *libraries)):
         init = output.parent / (output.name + '-mac-init.c')
         init.write_text('extern int lamp_init(void);\n'
                         '__attribute__((constructor)) static void init(void) {\n'

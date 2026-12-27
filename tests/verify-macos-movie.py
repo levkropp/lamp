@@ -89,6 +89,11 @@ def main():
         ('long-audio', 90, ['-g', '30'], aac, 4.5, '.mp4'),
         ('fragmented', 90, ['-g', '30', '-movflags', '+frag_keyframe+empty_moov'], aac, 3, '.mp4'),
         ('open-gop', 120, ['-g', '30', '-x264-params', 'open-gop=1'], aac, 4, '.mp4'),
+        ('mkv-aac', 120, ['-g', '30'], aac, 4, '.mkv'),
+        ('mkv-opus', 90, ['-g', '30'], ['-c:a', 'libopus'], 3, '.mkv'),
+        ('mkv-flac-44100', 90, ['-g', '45', *vfr], ['-c:a', 'flac'], 5, '.mkv'),
+        ('mkv-ac3-long', 90, ['-g', '30'], ['-c:a', 'ac3'], 4.5, '.mkv'),
+        ('mkv-video-only', 90, ['-g', '30'], None, 0, '.mkv'),
         ('video-only', 90, ['-g', '30'], None, 0, '.mp4'),
         ('annex-b', 90, ['-g', '30'], None, 0, '.h264'),
     ]
@@ -110,16 +115,16 @@ def main():
              '-I', ROOT/'src/mac', '-I', out/'a64', ROOT/'tests/mac-app-movie.m', shell, *mac_objects(out),
              *MAC_FRAMEWORKS, *[x for f in ('AppKit', 'AVFoundation', 'QuartzCore') for x in ('-framework', f)], '-o', app)
     assert p.returncode == 0, p.stderr[-1000:]
-    for name, options in [('tone.wav', []), ('audio-only.m4a', ['-c:a', 'aac'])]:
+    for name, options in [('tone.wav', []), ('audio-only.m4a', ['-c:a', 'aac']), ('audio-only.mka', ['-c:a', 'flac'])]:
         p = call('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=d=3', *options, work/name)
         assert p.returncode == 0, p.stderr
 
-    def use_app():
-        env = dict(os.environ, LAMP_TEST_MOVIE=str(built[0][0]), LAMP_TEST_AUDIO=str(work/'tone.wav'),
-                   LAMP_TEST_M4A=str(work/'audio-only.m4a'))
+    def use_app(movie, audio_only):
+        env = dict(os.environ, LAMP_TEST_MOVIE=str(movie), LAMP_TEST_AUDIO=str(work/'tone.wav'),
+                   LAMP_TEST_M4A=str(work/audio_only))
         r = call(app, env=env)
         assert r.returncode == 0, r.stderr.decode()[-500:]
-        return json.loads(r.stdout)
+        return dict(movie=Path(movie).name, **json.loads(r.stdout))
 
     def play(index, seconds=2.5):
         (name, count, _, audio, _, _), (path, times) = cases[index], built[index]
@@ -133,13 +138,16 @@ def main():
         return dict(close_key=key, **json.loads(r.stdout))
     with ThreadPoolExecutor(4) as pool:
         playing = [pool.submit(play, i) for i in range(len(cases))]
-        shell_session = pool.submit(use_app)
+        matroska = built[[c[0] for c in cases].index('mkv-aac')][0]
+        shell_sessions = [pool.submit(use_app, *x) for x in ((built[0][0], 'audio-only.m4a'), (matroska, 'audio-only.mka'))]
         windows = [x.result() for x in [pool.submit(show, k) for k in (53, 12)]]
-        app_record = shell_session.result()
+        app_records = [x.result() for x in shell_sessions]
         records = [x.result() for x in playing]
     for r in records:
         print(f'{r["name"]}: {r["presented"]} shown, {r["dropped"]} dropped, {r["exact_seeks"]} exact seeks', flush=True)
-    print(f'{len(windows)} window sessions; app session of {app_record["stages"]} stages', flush=True)
+    compared = sum(x['layer_pictures_compared'] for x in (*windows, *app_records))
+    assert compared, 'no window was visible, so no displayed picture was checked'
+    print(f'{compared} displayed pictures match; {len(windows)} window sessions; {len(app_records)} app sessions of {app_records[0]["stages"]} stages', flush=True)
     cli = out/'lamp-cli'
     assert call(cli, '--video-play', work/'missing.mp4').returncode == 1
     assert call(cli, '--video-play').returncode == 2
@@ -158,9 +166,9 @@ def main():
     timing = play(0, 3.8)
     assert timing['dropped'] == 0 and timing['worst_late_ms'] < 12 and timing['audio_vs_host_drift_ms'] < 12, timing
     print('timing alone:', json.dumps(timing), flush=True)
-    sources = ['src/mac/movie.s', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s',
+    sources = ['src/mac/movie.s', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s', 'src/video_mkv.s',
                'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/mac-app-movie.m', 'tests/verify-macos-movie.py']
-    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, windows=windows, app=app_record,
+    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, windows=windows, app=app_records,
                   sources={s: sha(ROOT/s) for s in sources}, cli_sha256=sha(cli),
                   scope='Real Core Audio sessions at volume zero with indexed pictures. Lateness is relative to the engine\'s '
                         'AudioQueue position; physical speaker/display latency is not measured.')
