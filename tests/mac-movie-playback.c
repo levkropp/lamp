@@ -76,4 +76,8 @@ int main(int argc,char**argv){
     lamp_movie_toggle();CHECK(lamp_movie_state==1&&index_of()==0);begin=now();while(lamp_movie_time<150000000&&now()-begin<2000000000ull){lamp_movie_tick();usleep(2000);}CHECK(lamp_movie_time>=150000000);
     printf(",\"sliced_seeks\":%d,\"exact_seeks\":%d,\"slowest_seek_ms\":%.1f,\"end_ns\":%lld}\n",sliced,seeks,slowest/1e6,(long long)lamp_movie_end);
     lamp_movie_seek_soon(pts[count-1]);lamp_movie_tick();lamp_movie_close();lamp_movie_close();CHECK(!lamp_movie_seeking);CHECK(!lamp_allocated_bytes&&!lamp_movie_picture&&lamp_movie_state==0);
+    /* The decoder thread must stop cleanly whatever it is doing. */
+    for(int k=0;k<15;k++){CHECK(lamp_movie_open(argv[1])==0);r=r*1103515245u+12345u;int n=(r>>16)%4;if(n)lamp_movie_toggle();
+        for(int j=0;j<(int)((r>>20)%5);j++){r=r*1103515245u+12345u;lamp_movie_seek_soon(pts[(r>>8)%count]);if(r&64)lamp_movie_tick();if(r&128)usleep((r>>9)%3000);if((r&0x300)==0x300)lamp_movie_step();}
+        lamp_movie_close();CHECK(!lamp_allocated_bytes&&!lamp_movie_picture&&!lamp_movie_seeking&&lamp_movie_state==0);}
     CHECK(lamp_movie_open("/nonexistent.mp4")==1&&!lamp_allocated_bytes);return 0;}

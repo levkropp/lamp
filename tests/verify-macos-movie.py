@@ -220,21 +220,20 @@ def main():
                      '-f', 'lavfi', '-i', 'sine=d=5', *codec, *(['-preset', preset] if preset else []),
                      '-c:a', 'libopus' if name.endswith('.webm') else 'aac', target)
             assert r.returncode == 0, r.stderr[-300:]
-        # The system's decoder service slows down on a hot or loaded machine, and
-        # the window waits for it. Rest and retry; a real regression fails each time.
+        # A hot or loaded machine can hold up any thread. Rest and retry; a real
+        # regression fails each time.
         stalls = []
         for attempt in range(3):
             time.sleep(10*attempt)
-            r = call(load, target)
+            r = call(load, target, timeout=180)
             assert r.returncode == 0, r.stderr
             result = dict(name=name, **json.loads(r.stdout))
             stalls.append(result['longest_stall_ms'])
-            if stalls[-1] < (50 if 'av1' in name else 34):
+            if stalls[-1] < 20:
                 break
         result['stall_attempts_ms'] = stalls
         assert result['state'] == 3 and result['dropped'] == 0 and result['leaked'] == 0 and result['wrong_pictures'] == 0, result
-        # Two refreshes at 60 Hz; one AV1 packet can hold several hidden frames.
-        assert result['longest_stall_ms'] < (50 if 'av1' in name else 34), result
+        assert result['longest_stall_ms'] < 20, result   # about one refresh at 60 Hz
         assert result['presented'] == 5*rate, result
         print('load:', json.dumps(result), flush=True)
         return result
@@ -242,7 +241,7 @@ def main():
              big('3840x2160', 30, 'ultrafast', 'load-hevc-2160p30-ten.mp4', ('-c:v', 'libx265', '-x265-params', 'log-level=none', '-pix_fmt', 'yuv420p10le', '-tag:v', 'hvc1')),
              big('3840x2160', 30, None, 'load-vp9-2160p30.webm', ('-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-row-mt', '1', '-tile-columns', '3', '-b:v', '20M', '-g', '250', '-pix_fmt', 'yuv420p')),
              big('3840x2160', 30, '12', 'load-av1-2160p30-ten.mkv', ('-c:v', 'libsvtav1', '-g', '250', '-pix_fmt', 'yuv420p10le'))]
-    sources = ['src/mac/movie.s', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s', 'src/video_mkv.s', 'src/hevc.s', 'src/vp9.s', 'src/av1.s',
+    sources = ['src/mac/movie.s', 'src/mac/feed.s', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s', 'src/video_mkv.s', 'src/hevc.s', 'src/vp9.s', 'src/av1.s',
                'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/mac-app-movie.m', 'tests/mac-movie-load.c', 'tests/mac-movie-turn.m', 'tests/verify-macos-movie.py']
     report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, screen_locked=locked, displayed_pictures_compared=compared, captures=captures, load=loads, windows=windows, app=app_records,
                   sources={s: sha(ROOT/s) for s in sources}, cli_sha256=sha(cli),

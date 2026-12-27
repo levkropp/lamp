@@ -263,8 +263,9 @@ def mac_static(output, named, oracle):
             text.append(f'FN {name}\n WIN_ENTER\n mov x0, x3\n mov x1, x2\n mov x2, x4\n mov x3, x5\n bl _{name}\n WIN_LEAVE\n')
         elif '_' + name in values:
             flags.append(f'-Wl,-alias,_{name},{name}')
-    text.append('.data\n.p2align 3\n.globl _lamp_stack_top, _lamp_video_stack_top, _lamp_clock_stack_top\n'
-                '_lamp_stack_top: .quad 0\n_lamp_video_stack_top: .quad 0\n_lamp_clock_stack_top: .quad 0\n')
+    # Every private stack that bridge.s knows, so that a new one needs no change here.
+    stacks = sorted(set(re.findall(r'^(_lamp\w*_stack_top):', source, re.M)))
+    text.append('.data\n.p2align 3\n' + ''.join(f'.globl {x}\n{x}: .quad 0\n' for x in stacks))
     shim = output.with_name(output.name + '-mac-shim.s')
     shim.write_text(''.join(text))
     # Apart from the oracle: Darwin preprocesses .s files, so its -D would apply.

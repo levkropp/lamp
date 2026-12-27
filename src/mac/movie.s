@@ -1,13 +1,13 @@
 // Synchronized playback: pictures from video.s, scheduled by the shared bounded
 // queue against the engine's heard audio position. A movie without playable
-// audio, or whose audio ends first, continues on the host clock. Everything
-// here runs on one thread, which also owns the audio transport.
+// audio, or whose audio ends first, continues on the host clock. Everything here
+// runs on one thread, which also owns the audio transport. While a movie is open
+// feed.s decodes on another one.
 .include "mac.inc"
 .include "layouts.inc"
 
-.equ AHEAD, 6 // decoded pictures kept ready
+.equ AHEAD, 4 // pictures kept in the schedule, beside those the feed holds
 .equ LATE_NS, 20000000
-.equ SLICE_NS, 6000000 // a sliced seek's work between window events
 .equ SEEK_FIND, 1
 .equ SEEK_FILL, 2
 .equ MOVIE_CLOSED, 0
@@ -58,7 +58,13 @@ FN _lamp_movie_open
     PUT wzr, _lamp_error
     PUT wzr, _lamp_decode_error
 1:  bl measure_period
-    GET w9, _lamp_video_timed
+    bl _lamp_feed_start
+    cbnz w0, 1f
+    bl _lamp_stop
+    bl _lamp_movie_close
+    mov w0, #2
+    b 9f
+1:  GET w9, _lamp_video_timed
     cbnz w9, 4f
     GET x0, _lamp_video_inputs
     bl nominal_time
@@ -97,7 +103,8 @@ FN _lamp_movie_close
     PUT wzr, _lamp_movie_seeking
     PUT wzr, target_queued
     bl _lamp_stop
-1:  bl _lamp_video_close
+1:  bl _lamp_feed_stop
+    bl _lamp_video_close
     ADR x19, _lamp_movie_picture
     ldr x0, [x19]
     bl _CVPixelBufferRelease
@@ -159,11 +166,13 @@ nominal_time:
     madd x0, x0, x10, x11
     ret
 
-// Decode ahead: at most x0 pictures, within the queue's target. A stream error
-// ends the video after the pictures already decoded. -> 2 at the deadline, else 0
+// Schedule at most x0 more decoded pictures, up to the queue's target, waiting for
+// them (w1=1) or not. A stream error ends the video after the pictures already
+// decoded. -> 2 when the next one is not ready yet, else 0
 fill:
-    ENTER 32
+    ENTER 64
     mov x19, x0
+    mov w24, w1
     ADR x20, scheduler
 1:  cbz x19, 9f
     sub x19, x19, #1
@@ -172,20 +181,21 @@ fill:
     b.hs 9f
     GET w9, video_ended
     cbnz w9, 9f
-    bl _lamp_video_next
+    add x0, sp, #32
+    mov w1, w24
+    bl _lamp_feed_take
     cmp w0, #1
     b.eq 2f
     cmp w0, #2
     b.eq 8f
     mov w9, #1
     PUT w9, video_ended
-    PUT w0, _lamp_movie_error
+    PUT w1, _lamp_movie_error
     b 9f
-2:  GET w9, _lamp_video_timed
-    cbz w9, 3f
-    GET x21, _lamp_video_show
-    GET x22, _lamp_video_show_duration
-    b 4f
+2:  ldr x23, [sp, #32]
+    ldp x21, x22, [sp, #40]
+    GET w9, _lamp_video_timed
+    cbnz w9, 4f
 3:  ADR x9, picture_index
     ldr x0, [x9]
     add x22, x0, #1
@@ -195,10 +205,7 @@ fill:
     mov x0, x22
     bl nominal_time
     sub x22, x0, x21
-4:  GET x0, _lamp_video_picture
-    bl _CVPixelBufferRetain
-    mov x23, x0
-    stp x21, x22, [sp]
+4:  stp x21, x22, [sp]
     GET x9, movie_epoch
     stp x23, x9, [sp, #16]
     add x9, x21, x22
@@ -284,8 +291,11 @@ FN _lamp_movie_wait
     ADR x9, scheduler
     ldr w10, [x9, #VS_COUNT]
     GET x11, _lamp_movie_end
-    cbz w10, 1f
+    cbz w10, 2f
     ldr x11, [x9, #VS_HEADER] // the queue is ordered by presentation time
+    b 1f
+2:  GET w12, video_ended // nothing to show until the decoder catches up
+    cbz w12, 9f
 1:  GET x12, _lamp_movie_time
     sub x0, x11, x12
     mov x9, #0x4240 // 1 ms
@@ -364,7 +374,10 @@ advance:
     GET w9, video_ended
     cbnz w9, 5f
     mov x0, #1
+    mov w1, #0
     bl fill
+    cmp w0, #2 // not decoded yet: the shown picture stays
+    b.eq 6f
     subs w22, w22, #1
     b.ne 2b
     b 5f
@@ -380,9 +393,10 @@ advance:
     str x10, [x9]
     subs w22, w22, #1
     b.ne 2b
-5:  mov x0, #2
+5:  mov x0, #AHEAD
+    mov w1, #0
     bl fill
-    mov w0, w23
+6:  mov w0, w23
     LEAVE
     ret
 
@@ -480,8 +494,9 @@ FN _lamp_movie_seek
     LEAVE
     ret
 
-// The same without blocking: _lamp_movie_tick does the work in short slices and
-// _lamp_movie_wait paces them. Time and state are the requested ones at once; the
+// The same without blocking: the feed does the work, _lamp_movie_tick collects its
+// result and _lamp_movie_wait paces that. Time and state are the requested ones at
+// once; the
 // old picture stays until the new one is ready. A request during a seek runs
 // after it, and only the latest: dragging a timeline keeps showing pictures.
 FN _lamp_movie_seek_soon
@@ -547,11 +562,7 @@ seek_begin:
     PUT wzr, _lamp_movie_error
     PUT xzr, picture_index
     mov x0, x19
-    bl _lamp_video_seek
-    cbnz w0, 9f
-    PUT wzr, _lamp_movie_seeking
-    mov w9, #MOVIE_FAILED
-    PUT w9, _lamp_movie_state
+    bl _lamp_feed_seek
 9:  LEAVE
     ret
 
@@ -566,35 +577,41 @@ seek_complete:
 9:  LEAVE
     ret
 
-// Continue the seek, for one slice of time (w0=1) or to its end (0): find the
-// picture, decode ahead, then restore the audio. -> 1 when the picture changed
+// Continue the seek with the pictures that are ready (w0=1), or to its end (0):
+// find the picture, fill the schedule, then restore the audio. -> 1 when the
+// picture changed
 seek_work:
     ENTER
     GET x23, _lamp_movie_presented
-    cbz w0, 1f
-    bl host_now
-    mov x9, #(SLICE_NS & 0xffff)
-    movk x9, #(SLICE_NS >> 16), lsl #16
-    add x0, x0, x9
-    PUT x0, _lamp_video_deadline
-1:  GET w9, _lamp_movie_seeking
+    eor w22, w0, #1 // wait
+    GET w9, _lamp_movie_seeking
     cmp w9, #SEEK_FIND
     b.ne 2f
     // The scheduler still seeks this target while a later one is displayed.
     GET x0, seek_target
+    mov w1, w22
     bl show_next
     cmp w0, #2
     b.eq 9f
+    GET w9, _lamp_movie_error
+    cmn w9, #3
+    b.ne 1f
+    PUT wzr, _lamp_movie_seeking // the position could not be reached
+    PUT wzr, target_queued
+    mov w9, #MOVIE_FAILED
+    PUT w9, _lamp_movie_state
+    b 9f
+1:
     mov w9, #SEEK_FILL
     PUT w9, _lamp_movie_seeking
     GET w9, target_queued // its pictures ahead would be thrown away
     cbnz w9, 3f
 2:  mov x0, #AHEAD
+    mov w1, w22
     bl fill
     cmp w0, #2
     b.eq 9f
-3:  PUT xzr, _lamp_video_deadline
-    GET w9, target_queued
+3:  GET w9, target_queued
     cbz w9, 4f
     GET x0, queued_target
     bl seek_begin
@@ -615,8 +632,7 @@ seek_work:
     mov w9, #MOVIE_PAUSED
     PUT w9, _lamp_movie_state
     bl _lamp_movie_toggle
-9:  PUT xzr, _lamp_video_deadline
-    GET x9, _lamp_movie_presented // however it was shown
+9:  GET x9, _lamp_movie_presented // however it was shown
     cmp x9, x23
     cset w0, ne
     LEAVE
@@ -633,12 +649,14 @@ drop_passed:
 
 // Present the next picture at or after time x0, whatever its own; pictures
 // that end before it are only decoded, except that the last picture of all
-// stays visible under a longer audio track. -> 1 shown, 0 nothing left, or 2
-// at the deadline: call again
+// stays visible under a longer audio track. Waits for them when w1=1. -> 1 shown,
+// 0 nothing left, or 2 not ready: call again
 show_next:
     ENTER 80
     mov x21, x0
+    mov w22, w1
 1:  mov x0, #1
+    mov w1, w22
     bl fill
     cmp w0, #2
     b.eq 9f
@@ -692,9 +710,11 @@ FN _lamp_movie_step
     cmp w9, #MOVIE_PAUSED
     b.ne 9f
     GET x0, _lamp_movie_time
+    mov w1, #1
     bl show_next
     cbz w0, 9f
     mov x0, #AHEAD
+    mov w1, #0
     bl fill
     GET x9, picture_time
     GET x10, _lamp_movie_time

@@ -17,6 +17,8 @@ def stack(name):
     """Shared functions that run beside the audio decoder use another stack."""
     if name == 'audio_clock_read':
         return ', _lamp_clock_stack_top'
+    if name.startswith('video_sync_'):   # the window's, beside the decoder thread
+        return ', _lamp_sync_stack_top'
     return ', _lamp_video_stack_top' if name.startswith(('video_', 'h264_', 'hevc_', 'vp9_', 'av1_')) else ''
 
 

@@ -14,6 +14,9 @@ FN _lamp_init
     cbz w0, 1f
     ADR x0, _lamp_clock_stack_top
     bl make_stack
+    cbz w0, 1f
+    ADR x0, _lamp_sync_stack_top
+    bl make_stack
 1:  LEAVE
     ret
 
@@ -242,8 +245,9 @@ FN _lamp_resume_find
 
 .data
 .p2align 3
-.globl _lamp_stack_top, _lamp_video_stack_top, _lamp_clock_stack_top
+.globl _lamp_stack_top, _lamp_video_stack_top, _lamp_clock_stack_top, _lamp_sync_stack_top
 _lamp_stack_top: .quad 0
 _lamp_video_stack_top: .quad 0
 _lamp_clock_stack_top: .quad 0
+_lamp_sync_stack_top: .quad 0
 native_resample_source: .quad 0

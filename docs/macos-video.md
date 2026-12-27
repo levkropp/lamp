@@ -57,7 +57,10 @@ or malformed pictures are refused before the system decoder sees them.
   the queue through the shared [`audio_clock`](audio-clock.md) component. Every
   start and seek begins a new generation. A paused AudioQueue reports a time
   rounded up to a buffer boundary, so the position is read just before pausing.
-- `src/mac/movie.s` keeps up to six decoded pictures in the shared
+- `src/mac/feed.s` runs the decoder on a thread of its own, which reads, seeks and
+  decodes until three finished pictures wait there. The window's thread takes them
+  without waiting. A new position or closing the movie interrupts the decoder.
+- `src/mac/movie.s` keeps up to four more pictures in the shared
   [scheduler](video-sync.md) and applies its decisions. A picture more than
   20 ms past its interval is dropped only when a newer one is due. Without a
   playable audio track, or once the audio ends, the host clock continues from
@@ -72,9 +75,9 @@ VP9 and AV1 need a decoder in the system: AV1 has one only on Macs with the hard
 for it, such as the M3 or A18 Pro. Without one the session cannot be created and the
 file is refused; that path has not been tried on such a Mac.
 
-Audio decoding runs on Core Audio's thread while video parsing runs on the main
-thread, so the audio decoder, the video parser and the clock reader each have
-their own private translated-code stack.
+Audio decoding runs on Core Audio's thread, video parsing on the decoder thread and
+scheduling on the window's, so the audio decoder, the video parser, the scheduler
+and the clock reader each have their own private translated-code stack.
 
 Seeking is exact: decoding restarts at the last container sync sample at or
 before the target that really is an IDR or key picture (for HEVC, any random access picture),
@@ -83,9 +86,8 @@ and pictures that end before the target are not shown. Those that no later
 picture refers to are not decoded; the rest are submitted without waiting for each
 one. How long a seek takes depends on the distance from that starting picture.
 
-The window does this work in slices of about 6 ms between its events, with at most
-six pictures in the system decoder, so it stays responsive during a long seek. The
-old picture stays until the new one is ready. When the timeline is dragged faster
+The window stays responsive meanwhile, and the old picture stays until the new one
+is ready. When the timeline is dragged faster
 than pictures can be found, the latest request runs next.
 
 ## Verification
@@ -120,12 +122,12 @@ through the real default output at volume zero, with an index drawn into every
 picture: AAC, ALAC, MP3 and Opus in MP4/MOV, AAC, Opus, FLAC and AC-3 in
 Matroska, HEVC, VP9 and AV1 at 8 and 10 bits, 44.1/48 kHz, VFR, fragments, open GOPs, audio shorter and longer than
 the video, no audio, and Annex B. No picture was dropped
-and all 576 blocking and 576 sliced seeks showed the picture whose interval
+and all 576 blocking and 576 background seeks showed the picture whose interval
 contains the target, as did rapid bursts of requests and seeks interrupted by
 pausing, stepping, another seek or closing.
 Pause, stepping, end of file and replay are checked for each. In a run by
 itself, pictures appeared at most 3.0 ms after the audio position reached their
-time (1.3 ms on average), including the test's own 2 ms polling interval. The
+time (1.5 ms on average), including the test's own 2 ms polling interval. The
 window test compares the pixels its display layer reports with the scheduled
 picture. Another captures its own window on screen and finds the four colored
 corners of a rotated file in the right places, for each rotation, from MP4 and
@@ -139,20 +141,17 @@ drop:
 
 | File | Player CPU | Wakeups/s | Slowest of seven seeks | Longest stall |
 | --- | --- | --- | --- | --- |
-| H.264 1920×1080, 60 fps, MP4 | 5.1% of one core | 68 | 182 ms | 8.4 ms |
-| H.264 3840×2160, 30 fps, Matroska | 3.5% of one core | 38 | 472 ms | 11.3 ms |
-| HEVC 10-bit 3840×2160, 30 fps, MP4 | 1.4% of one core | 39 | 405 ms | 11.3 ms |
-| VP9 3840×2160, 30 fps, WebM | 1.7% of one core | 37 | 763 ms | 17.5 ms |
-| AV1 10-bit 3840×2160, 30 fps, Matroska | 1.3% of one core | 38 | 585 ms | 28.1 ms |
+| H.264 1920×1080, 60 fps, MP4 | 5.0% of one core | 67 | 177 ms | 2.0 ms |
+| H.264 3840×2160, 30 fps, Matroska | 3.6% of one core | 37 | 449 ms | 3.0 ms |
+| HEVC 10-bit 3840×2160, 30 fps, MP4 | 3.9% of one core | 37 | 397 ms | 2.0 ms |
+| VP9 3840×2160, 30 fps, WebM | 4.4% of one core | 36 | 763 ms | 6.0 ms |
+| AV1 10-bit 3840×2160, 30 fps, Matroska | 3.7% of one core | 36 | 590 ms | 2.8 ms |
 
 That is LAMP's own process, without a window. VideoToolbox also works in a system
 service and the window server composes the picture; their use is not included.
-The last column is the longest time a seek held the window's thread. LAMP hands
-pictures to the system decoder on that thread, so on a hot or overloaded machine,
-where that service is slow to answer, the window waits longer: hundreds of
-milliseconds were seen once. The test rests and retries, and the report lists each
-attempt. In the
-decoding suite, 1,664 seeks return
+The last column is the longest time a seek held the window's thread. With ten other
+processes keeping every core busy it was 2.8 ms for the VP9 file, and no picture was
+dropped. In the decoding suite, 1,664 seeks return
 pictures identical to continuous decoding.
 
 Lateness is relative to the AudioQueue position. **Physical speaker and display
@@ -163,8 +162,8 @@ displays with other refresh rates.
 
 Other video containers, VP8, 10-bit H.264, HEVC in Annex B, 4:2:2, 4:4:4 or 12-bit
 video, frame sizes that change inside a stream, multiview, mirrored pictures, deinterlacing, screenshots, subtitles and track selection are not
-implemented. The app has no video queue, playlist or resume. Decoding runs on the window's thread, so very large pictures
-may delay it. A picture with a left or top crop is exported exactly but is
+implemented. The app has no video queue, playlist or resume. Opening a movie, about 0.1 to 0.2
+seconds for the first one, still happens on the window's thread. A picture with a left or top crop is exported exactly but is
 displayed without that offset. HDR streams keep their color tags up to the
 system's display layer, but how they look has not been checked. Audio tracks that begin with an empty edit have
 not been checked against video.
