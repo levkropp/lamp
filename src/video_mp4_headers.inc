@@ -104,6 +104,8 @@ LOCALFN vm_trak
     movzx ecx, byte ptr [rax+3]
     and ecx, 1
     mov [rsp+36], ecx
+    mov dword ptr [rsp+40], 0         # display rotation
+    mov r9d, 40
     cmp byte ptr [rax], 0
     je .Lvm_trak_id0
     cmp byte ptr [rax], 1
@@ -111,7 +113,18 @@ LOCALFN vm_trak
     cmp rdx, 32
     jb .Lvm_trak_bad
     add rax, 8
+    sub rdx, 8
+    mov r9d, 44
 .Lvm_trak_id0:
+    lea r10, [r9+36]
+    cmp rdx, r10
+    jb .Lvm_trak_number               # an old short header has no matrix
+    mov r11, rax
+    lea rdx, [rax+r9]
+    call vm_rotation
+    mov [rsp+40], eax
+    mov rax, r11
+.Lvm_trak_number:
     mov edx, [rax+12]
     bswap edx
     test edx, edx
@@ -183,6 +196,8 @@ LOCALFN vm_trak
     jmp .Lvm_trak_zero
 .Lvm_trak_chosen:
     mov dword ptr [rbx+VM_SELECTED], 1
+    mov eax, [rsp+40]
+    mov [rbx+VM_ROTATION], eax
 .Lvm_trak_ok:
     mov eax, 1
     jmp .Lvm_trak_return
@@ -204,6 +219,46 @@ LOCALFN vm_trak
     pop rbx
     ret
 ENDFN vm_trak
+
+# RDX=36-byte track matrix ->EAX=clockwise display rotation in degrees. Only the
+# four right-angle rotations count, at any scale; others display unrotated.
+LOCALFN vm_rotation
+    mov r8d, [rdx]                     # a b u, c d v, x y w; y grows downwards
+    bswap r8d
+    mov r9d, [rdx+4]
+    bswap r9d
+    mov r10d, [rdx+12]
+    bswap r10d
+    mov edx, [rdx+16]
+    bswap edx
+    xor eax, eax
+    mov ecx, r9d
+    or ecx, r10d
+    jnz .Lvm_rotation_side
+    test r8d, r8d
+    jns .Lvm_rotation_return
+    test edx, edx
+    jns .Lvm_rotation_return
+    mov eax, 180
+    ret
+.Lvm_rotation_side:
+    mov ecx, r8d
+    or ecx, edx
+    jnz .Lvm_rotation_return
+    test r9d, r9d
+    jz .Lvm_rotation_return
+    test r10d, r10d
+    jz .Lvm_rotation_return
+    mov ecx, r9d
+    xor ecx, r10d
+    jns .Lvm_rotation_return           # a mirrored quarter turn
+    mov eax, 90
+    test r9d, r9d
+    jns .Lvm_rotation_return
+    mov eax, 270
+.Lvm_rotation_return:
+    ret
+ENDFN vm_rotation
 
 LOCALFN vm_candidate
     push rbx
@@ -277,11 +332,16 @@ LOCALFN vm_candidate
     jz .Lvm_candidate_zero
     cmp r8, r12
     jne .Lvm_candidate_bad
+    sub r8, rdx
+    cmp eax, VM_ALIS_TYPE
+    je .Lvm_candidate_alias
     cmp eax, VM_URL_TYPE
     jne .Lvm_candidate_unsupported
-    sub r8, rdx
     cmp r8, 4
     jne .Lvm_candidate_unsupported
+.Lvm_candidate_alias:
+    cmp r8, 4
+    jb .Lvm_candidate_unsupported
     cmp dword ptr [rdx], 0x01000000 # Self-contained version0 URL, no pathname.
     jne .Lvm_candidate_unsupported
     mov rcx, rbx
@@ -362,11 +422,19 @@ LOCALFN vm_candidate
     jz .Lvm_candidate_zero
     cmp r8, r13
     jne .Lvm_candidate_bad
+    mov dword ptr [rbx+VM_CODEC], VM_AVC
     cmp eax, VM_AVC1_TYPE
-    je .Lvm_candidate_avc
+    je .Lvm_candidate_visual
     cmp eax, VM_AVC3_TYPE
+    je .Lvm_candidate_visual
+    test dword ptr [rbx+VM_ACCEPT], VM_ACCEPT_HEVC
+    jz .Lvm_candidate_unsupported
+    mov dword ptr [rbx+VM_CODEC], VM_HEVC
+    cmp eax, VM_HVC1_TYPE
+    je .Lvm_candidate_visual
+    cmp eax, VM_HEV1_TYPE
     jne .Lvm_candidate_unsupported
-.Lvm_candidate_avc:
+.Lvm_candidate_visual:
     mov rax, r8
     sub rax, rdx
     cmp rax, 78
@@ -376,7 +444,30 @@ LOCALFN vm_candidate
     add rdx, 78
     mov r12, rdx
     mov r13, r8
+    mov rsi, rdx
+.Lvm_candidate_extension:              # QuickTime may end these with a zero u32
+    mov rax, r13
+    sub rax, rsi
+    jz .Lvm_candidate_extensions
+    cmp rax, 4
+    jne .Lvm_candidate_extension_box
+    cmp dword ptr [rsi], 0
+    jne .Lvm_candidate_bad
+    mov r13, rsi
+    jmp .Lvm_candidate_extensions
+.Lvm_candidate_extension_box:
     mov rcx, rbx
+    mov rdx, rsi
+    mov r8, r13
+    call vm_box
+    test eax, eax
+    jz .Lvm_candidate_zero
+    mov rsi, r8
+    jmp .Lvm_candidate_extension
+.Lvm_candidate_extensions:
+    mov rcx, rbx
+    mov rdx, r12
+    mov r8, r13
     mov r9d, VM_SINF_TYPE
     call vm_child
     test rax, rax
@@ -387,6 +478,9 @@ LOCALFN vm_candidate
     mov rdx, r12
     mov r8, r13
     mov r9d, VM_AVCC_TYPE
+    mov eax, VM_HVCC_TYPE
+    cmp dword ptr [rbx+VM_CODEC], VM_HEVC
+    cmove r9d, eax
     call vm_child
     test rax, rax
     jz .Lvm_candidate_bad
@@ -397,7 +491,6 @@ LOCALFN vm_candidate
     ja .Lvm_candidate_limit
     mov [rbx+VM_CONFIG], rax
     mov [rbx+VM_CONFIG_BYTES], edx
-    mov dword ptr [rbx+VM_CODEC], 1
     mov eax, 1
     jmp .Lvm_candidate_return
 .Lvm_candidate_unsupported:

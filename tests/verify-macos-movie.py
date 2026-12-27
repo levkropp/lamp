@@ -29,6 +29,10 @@ def call(*args, timeout=60, env=None):
     return subprocess.run([str(a) for a in args], capture_output=True, timeout=timeout, env=env)
 
 
+def screen_locked():
+    return b'"CGSSessionScreenIsLocked"=Yes' in call('ioreg', '-n', 'Root', '-d1', '-w0').stdout.replace(b' ', b'')
+
+
 def pictures(path, count):
     data = bytearray()
     for index in range(count):
@@ -49,7 +53,9 @@ def build(work, name, count, video, audio, seconds, suffix='.mp4'):
     if audio:
         rate = 44100 if '44100' in name else 48000
         inputs += ['-f', 'lavfi', '-i', f'sine=f=440:r={rate}:d={seconds}']
-    p = call('ffmpeg', '-v', 'error', '-y', *inputs, '-c:v', 'libx264', '-qp', '18', '-bf', '3', *video,
+    encoder = ['-c:v', 'libx265', '-tag:v', 'hvc1', '-x265-params', 'log-level=none:qp=18:bframes=3'+(':keyint=30' if 'ten' not in name else '')]
+    encoder = encoder if name.startswith('hevc') else ['-c:v', 'libx264', '-qp', '18', '-bf', '3']
+    p = call('ffmpeg', '-v', 'error', '-y', *inputs, *encoder, *video,
              *(audio or []), target)
     assert p.returncode == 0, (name, p.stderr[-500:])
     times = target.with_suffix('.pts')
@@ -95,6 +101,9 @@ def main():
         ('mkv-ac3-long', 90, ['-g', '30'], ['-c:a', 'ac3'], 4.5, '.mkv'),
         ('mkv-video-only', 90, ['-g', '30'], None, 0, '.mkv'),
         ('video-only', 90, ['-g', '30'], None, 0, '.mp4'),
+        ('hevc-aac', 120, [], aac, 4, '.mp4'),
+        ('hevc-ten-alac', 90, ['-pix_fmt', 'yuv420p10le'], ['-c:a', 'alac'], 3, '.mov'),
+        ('hevc-vfr-opus', 90, vfr, ['-c:a', 'libopus'], 5, '.mkv'),
         ('annex-b', 90, ['-g', '30'], None, 0, '.h264'),
     ]
     with ThreadPoolExecutor(6) as pool:
@@ -136,17 +145,46 @@ def main():
         r = call(window, built[0][0], key)
         assert r.returncode == 0, (key, r.stderr.decode()[-500:])
         return dict(close_key=key, **json.loads(r.stdout))
+    # Four corners of known colors, stored upright and marked as rotated.
+    turn, corners = work/'mac-movie-turn', work/'corners.mp4'
+    p = call('xcrun', 'clang', '-arch', 'arm64', '-O1', '-w', '-fno-objc-arc', ROOT/'tests/mac-movie-turn.m', library,
+             *[x for f in ('AppKit', 'AVFoundation', 'QuartzCore', 'CoreGraphics') for x in ('-framework', f)], '-o', turn)
+    assert p.returncode == 0, p.stderr[-1000:]
+    quarter = ';'.join(f'color={c}:s=120x80:r=30:d=6[{i}]' for i, c in enumerate(('red', 'lime', 'blue', 'white')))
+    p = call('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', quarter+';[0][1]hstack[t];[2][3]hstack[u];[t][u]vstack',
+             '-c:v', 'libx265', '-x265-params', 'log-level=none', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p', corners)
+    assert p.returncode == 0, p.stderr[-500:]
+
+    def rotate(source, degrees, suffix):   # clockwise; FFmpeg counts the other way
+        target = work/f'{source.stem}-{degrees}{suffix}'
+        p = call('ffmpeg', '-v', 'error', '-y', '-display_rotation', -degrees, '-i', source, '-c', 'copy', target)
+        assert p.returncode == 0, p.stderr[-500:]
+        return target
+
+    def capture(slot):
+        degrees, suffix = 90*(slot//2), ('.mp4', '.mkv')[slot % 2]
+        r = call(turn, rotate(corners, degrees, suffix), degrees, 240, 160, env=dict(os.environ, LAMP_TEST_SLOT=str(slot)))
+        assert r.returncode == 0, (degrees, suffix, r.stderr.decode()[-500:])
+        return dict(container=suffix[1:], **json.loads(r.stdout))
+    with ThreadPoolExecutor(4) as pool:
+        captures = list(pool.map(capture, range(8)))
+    print(f'{sum(x["captures"] for x in captures)} window captures show rotated pictures the right way up', flush=True)
     with ThreadPoolExecutor(4) as pool:
         playing = [pool.submit(play, i) for i in range(len(cases))]
         matroska = built[[c[0] for c in cases].index('mkv-aac')][0]
-        shell_sessions = [pool.submit(use_app, *x) for x in ((built[0][0], 'audio-only.m4a'), (matroska, 'audio-only.mka'))]
+        hevc = built[[c[0] for c in cases].index('hevc-aac')][0]
+        shell_sessions = [pool.submit(use_app, *x) for x in ((built[0][0], 'audio-only.m4a'), (matroska, 'audio-only.mka'), (hevc, 'audio-only.m4a'))]
         windows = [x.result() for x in [pool.submit(show, k) for k in (53, 12)]]
         app_records = [x.result() for x in shell_sessions]
         records = [x.result() for x in playing]
     for r in records:
         print(f'{r["name"]}: {r["presented"]} shown, {r["dropped"]} dropped, {r["exact_seeks"]} exact seeks', flush=True)
     compared = sum(x['layer_pictures_compared'] for x in (*windows, *app_records))
-    assert compared, 'no window was visible, so no displayed picture was checked'
+    # A locked screen draws no windows. Everything else still runs.
+    locked = screen_locked()
+    assert compared or locked, 'no window was visible, so no displayed picture was checked'
+    if not compared:
+        print('SKIPPED: the screen is locked, so displayed pictures were not compared', flush=True)
     print(f'{compared} displayed pictures match; {len(windows)} window sessions; {len(app_records)} app sessions of {app_records[0]["stages"]} stages', flush=True)
     cli = out/'lamp-cli'
     assert call(cli, '--video-play', work/'missing.mp4').returncode == 1
@@ -170,11 +208,11 @@ def main():
     load = work/'mac-movie-load'
     compile_c(load, [ROOT/'tests/mac-movie-load.c'], objects=[library], libraries=['-framework', 'CoreVideo'])
 
-    def big(size, rate, preset, name):
+    def big(size, rate, preset, name, codec=('-c:v', 'libx264', '-pix_fmt', 'yuv420p')):
         target = work/name
         if not target.exists():
             r = call('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=size={size}:rate={rate}:d=5',
-                     '-f', 'lavfi', '-i', 'sine=d=5', '-c:v', 'libx264', '-preset', preset, '-pix_fmt', 'yuv420p',
+                     '-f', 'lavfi', '-i', 'sine=d=5', *codec, '-preset', preset,
                      '-c:a', 'aac', target)
             assert r.returncode == 0, r.stderr[-300:]
         r = call(load, target)
@@ -184,10 +222,11 @@ def main():
         assert result['presented'] == 5*rate, result
         print('load:', json.dumps(result), flush=True)
         return result
-    loads = [big('1920x1080', 60, 'medium', 'load-1080p60.mp4'), big('3840x2160', 30, 'veryfast', 'load-2160p30.mkv')]
-    sources = ['src/mac/movie.s', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s', 'src/video_mkv.s',
-               'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/mac-app-movie.m', 'tests/mac-movie-load.c', 'tests/verify-macos-movie.py']
-    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, load=loads, windows=windows, app=app_records,
+    loads = [big('1920x1080', 60, 'medium', 'load-1080p60.mp4'), big('3840x2160', 30, 'veryfast', 'load-2160p30.mkv'),
+             big('3840x2160', 30, 'ultrafast', 'load-hevc-2160p30-ten.mp4', ('-c:v', 'libx265', '-x265-params', 'log-level=none', '-pix_fmt', 'yuv420p10le', '-tag:v', 'hvc1'))]
+    sources = ['src/mac/movie.s', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s', 'src/video_mkv.s', 'src/hevc.s',
+               'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/mac-app-movie.m', 'tests/mac-movie-load.c', 'tests/mac-movie-turn.m', 'tests/verify-macos-movie.py']
+    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, screen_locked=locked, displayed_pictures_compared=compared, captures=captures, load=loads, windows=windows, app=app_records,
                   sources={s: sha(ROOT/s) for s in sources}, cli_sha256=sha(cli),
                   scope='Real Core Audio sessions at volume zero with indexed pictures. Lateness is relative to the engine\'s '
                         'AudioQueue position; physical speaker/display latency is not measured.')

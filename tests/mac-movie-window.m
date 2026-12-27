@@ -9,11 +9,11 @@ extern CVPixelBufferRef lamp_movie_picture;extern int64_t lamp_movie_time,lamp_m
 extern unsigned lamp_movie_state;extern uint64_t lamp_movie_presented,lamp_movie_dropped,lamp_allocated_bytes;
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"window line %d stage %d: %s (state %u time %lld shown %llu)\n",__LINE__,stage,#x,lamp_movie_state,(long long)lamp_movie_time,(unsigned long long)lamp_movie_presented);exit(1);}}while(0)
 static int stage,displayed,compared;static int64_t mark;static uint64_t shown;static double visible_w,visible_h;
-static int index_of(CVPixelBufferRef b){CVPixelBufferLockBaseAddress(b,1);const unsigned char*p=CVPixelBufferGetBaseAddressOfPlane(b,0);size_t n=CVPixelBufferGetBytesPerRowOfPlane(b,0);int v=0;for(int i=0;i<16;i++)v|=(p[n*8+i*16+8]>128)<<i;CVPixelBufferUnlockBaseAddress(b,1);return v;}
+static int index_of(CVPixelBufferRef b){CVPixelBufferLockBaseAddress(b,1);const unsigned char*p=CVPixelBufferGetBaseAddressOfPlane(b,0);size_t n=CVPixelBufferGetBytesPerRowOfPlane(b,0);int v=0,wide=CVPixelBufferGetPixelFormatType(b)>>24=='x';for(int i=0;i<16;i++)v|=(p[n*8+((i*16+8)<<wide)+wide]>128)<<i;CVPixelBufferUnlockBaseAddress(b,1);return v;}
 static NSWindow*window(void){for(NSWindow*w in NSApp.windows)if([w.contentView isKindOfClass:NSClassFromString(@"LAMPMovieView")])return w;return nil;}
 static void key(unsigned short code){NSWindow*w=window();CHECK(w);NSEvent*e=[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:w.windowNumber context:nil characters:@"" charactersIgnoringModifiers:@"" isARepeat:NO keyCode:code];[w.contentView keyDown:e];}
 static void check_layer(void){
-    AVSampleBufferDisplayLayer*l=(id)window().contentView.layer;CHECK([l isKindOfClass:AVSampleBufferDisplayLayer.class]);CHECK(l.status!=AVQueuedSampleBufferRenderingStatusFailed);
+    AVSampleBufferDisplayLayer*l=(id)window().contentView.layer.sublayers.firstObject;CHECK([l isKindOfClass:AVSampleBufferDisplayLayer.class]);CHECK(l.status!=AVQueuedSampleBufferRenderingStatusFailed);
     /* macOS stops refreshing a fully covered window, so its pixels are old. */
     if(!(window().occlusionState&NSWindowOcclusionStateVisible))return;
     if(@available(macOS 14.4,*)){CVPixelBufferRef b=[l.sampleBufferRenderer copyDisplayedPixelBuffer];if(b){compared++;displayed=index_of(b);

@@ -25,8 +25,11 @@ It has no mutable global state; two readers can operate independently.
 | `video_mp4_rewind` | context, strictly greater unsigned external epoch | 1 rewound, 0 refused |
 | `video_mp4_close` | context | releases index storage, clears context; idempotent |
 
-Options are `{video_ordinal:u32, reserved_zero:u32, cancel_DWORD*:pointer,
-epoch:u64}`. Null options select the first enabled supported clear AVC video
+Options are `{video_ordinal:u32, codecs:u32, cancel_DWORD*:pointer,
+epoch:u64}`. `codecs` is 0 for AVC only or `VM_ACCEPT_HEVC` (2) to accept
+[HEVC](hevc.md) as well; other values fail. `VM_CODEC` then tells which codec was
+selected, and `VM_ROTATION` how many degrees clockwise to turn its pictures for
+display. Null options select the first enabled supported clear AVC video
 track, with epoch 1 and no cancellation pointer. A positive ordinal counts all
 video tracks, including disabled and unsupported choices. Explicitly selecting
 an unsupported choice fails; a disabled supported choice can be selected
@@ -74,7 +77,8 @@ or clock-range limit, 12 allocation failure and 61 cancellation.
 
 Classic tables support `stsz`, 4/8/16-bit `stz2`, changing samples per chunk in
 `stsc`, `stco`/`co64`, run-length `stts`, unsigned version-0 and signed version-1
-`ctts`, and optional `stss`. An absent sync table marks nonempty samples sync;
+`ctts`, and optional `stss`. In a file with QuickTime's major brand `qt  `,
+version-0 offsets are signed as well: Apple's writers store negative ones there. An absent sync table marks nonempty samples sync;
 an explicitly empty table marks none. Chunk placement may be nonmonotonic, and
 samples may occupy multiple `mdat` payloads. Every nonempty selected sample must
 fit wholly inside one such payload. An empty sample dereferences no bytes and
@@ -89,12 +93,18 @@ omitted `tfdt` continues the selected track's previous decode end; backwards
 decode times and unsigned decode-counter overflow fail. Hybrid files can contain
 both classic samples and fragments.
 
-One self-contained local data reference, one `avc1`/`avc3` description and one
-borrowed `avcC` record are supported. Decoder configuration/profile validation
+One self-contained local data reference (`url ` or QuickTime's `alis`), one
+`avc1`/`avc3` description and one borrowed `avcC` record are supported, or
+`hvc1`/`hev1` with `hvcC` when accepted. QuickTime's zero terminator after the
+description's boxes is allowed. Decoder configuration/profile validation
 remains the H.264 frontend's responsibility. External data, protected selected
 samples, changing sample descriptions/configurations, other codecs and general
 edit programs remain unsupported. Unknown box payloads are skipped using
 validated 32/64-bit boundaries; a zero-size box extends to its parent end.
+
+The track header's matrix gives the rotation: a quarter, half or three-quarter
+turn at any scale. Mirrored, sheared or otherwise transformed tracks count as
+upright, and the movie header's own matrix is ignored.
 
 Movie/media header versions 0 and 1 and nonzero unsigned 32-bit scales are
 supported. Edits may contain leading empty intervals and one nonnegative active
@@ -137,6 +147,9 @@ and again before publishing a ready reader.
   (1,748 packets), 50 rejected layouts, 16 track choices, ownership/epoch tests,
   allocation-failure/cancellation injection, the exact million-sample limit and
   the 65,536/65,537 media-range boundary. Serialized encoded packets agree.
+- The later QuickTime, HEVC-selection and rotation cases bring the suite to 192
+  models (1,768 packets), 53 rejected layouts, 28 matrices and ten codec choices.
+  **These have run only on ARM64 so far**, not on Windows or Linux.
 - Protected-prefix and deterministic-mutation tests cover four model layouts and
   real classic/interleaved files: 18,444 opens per platform. Fingerprints agree.
   Synthetic/malformed payloads remain CPU-only.

@@ -8,7 +8,7 @@ from pathlib import Path
 import platform
 import subprocess
 from lamp_test import MACOS, ROOT, WINDOWS, compile_c, mac_library, native_object, out_dir
-from mkv_video_fixtures import cases, movie, picture, rejects, track_cases
+from mkv_video_fixtures import cases, hevc_cases, movie, picture, rejects, rotation_cases, track_cases
 
 
 
@@ -66,9 +66,21 @@ def main():
         return name
     with ThreadPoolExecutor(4) as pool:
         models, refused, tracks = (list(pool.map(f, x)) for f, x in ((model, cases()), (reject, rejects()), (track, track_cases())))
+    turns, codecs = [], []
+    for name, (data, packets), degrees in rotation_cases():
+        code, actual = invoke(oracle, save('turn-'+name, data), work/'turn.hpa')
+        assert code == 0 and actual[1:-1] == packets and actual[0]['rotation'] == degrees, (name, degrees, actual[:1])
+        turns.append(dict(name=name, degrees=degrees))
+    for name, (data, packets), choice, accept, wanted in hevc_cases():
+        code, actual = invoke(oracle, save('codec-'+name, data), work/'codec.hpa', choice, accept)
+        if wanted is None:
+            assert (code, actual) == (1, [dict(result='rejected', error=2)]), (name, actual)
+        else:
+            assert code == 0 and actual[1:-1] == packets and (actual[0]['track_id'], actual[0]['codec']) == wanted, (name, actual[:1])
+        codecs.append(dict(name=name, accepted=wanted is not None))
     path = save('track-missing', movie([picture(0, key=True)])[0])
     assert invoke(oracle, path, work/'x.hpa', 2) == (1, [dict(result='rejected', error=2)])
-    print(f'{len(models)} layouts / {sum(m["packets"] for m in models)} packets, {len(tracks)} selections, {len(refused)+1} refusals', flush=True)
+    print(f'{len(models)} layouts / {sum(m["packets"] for m in models)} packets, {len(tracks)} selections, {len(refused)+1} refusals, {len(turns)} rotations, {len(codecs)} codec choices', flush=True)
 
     growth = save('growth', movie([picture(k, 1, True) for k in range(2000)], per_cluster=500)[0])
     named = {n: work/(n+'.mkv') for n in ('simple', 'none', 'one', 'b-pictures', 'foreign', 'unknown-both', 'random-007')}
@@ -124,7 +136,7 @@ def main():
         print(f'{len(encoded)} FFmpeg files / {sum(e["packets"] for e in encoded)} packets', flush=True)
     sources = ['src/video_mkv.s', 'src/video_mp4.s', 'src/video_mp4.inc', 'src/video_mp4_time.inc', 'tests/mp4-video-oracle.c',
                'tests/mkv_video_fixtures.py', 'tests/verify-mkv-video.py']
-    report = dict(result='passed', platform=platform.platform(), cpu_only=True, models=models, tracks=tracks, rejects=refused,
+    report = dict(result='passed', platform=platform.platform(), cpu_only=True, models=models, tracks=tracks, rotations=turns, codecs=codecs, rejects=refused,
                   memory=memory_tests, limits=limits, encoded=encoded, sources={s: sha(ROOT/s) for s in sources},
                   object_sha256=sha(objects[0]))
     (out/'mkv-video-verification.json').write_text(json.dumps(report, indent=2)+'\n')

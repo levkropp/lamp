@@ -395,6 +395,14 @@ LOCALFN vm_composition
     movzx r13d, byte ptr [rsi]
     cmp r13d, 1
     ja .Lvm_ctts_unsupported
+    # QuickTime's offsets are signed in every version; ISO's only in version 1.
+    mov rcx, [rbx+VM_BEGIN]
+    cmp dword ptr [rcx+4], VM_FTYP_TYPE
+    jne .Lvm_ctts_count
+    cmp dword ptr [rcx+8], VM_QT_BRAND
+    jne .Lvm_ctts_count
+    mov r13d, 1
+.Lvm_ctts_count:
     mov r12d, [rsi+4]
     bswap r12d
     cmp r12d, VM_MAX_SAMPLES

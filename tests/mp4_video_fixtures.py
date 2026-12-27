@@ -36,21 +36,25 @@ def runs(values):
 
 def headers(stbl, *, media_scale=1000, movie_scale=1000, version=0,
             edits=None, edit_version=0, enabled=True, track_id=1, codec='avc1',
-            dataref=1, external=False, config=CONFIG, extra_tracks=b'', mvex=b''):
+            dataref=1, external=False, config=CONFIG, extra_tracks=b'', mvex=b'',
+            alias=False, turn=None, extensions=b'', configbox='avcC'):
     # Full standard-size fixed headers. No encoder or implementation metadata
     # are used to calculate the independent timestamp expectations.
     matrix = be(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000)
     clocks = struct.pack('>QQIQ', 0, 0, movie_scale, 0) if version else be(0, 0, movie_scale, 0)
     mvhd = full('mvhd', clocks + be(0x10000) + struct.pack('>H', 0x100) + bytes(10) + matrix + bytes(24) + be(2), version)
     track = struct.pack('>QQIIQ', 0, 0, track_id, 0, 0) if version else be(0, 0, track_id, 0, 0)
+    if turn is not None:   # a, b, c, d as 16.16; translation is not rotation
+        a, b, c, d = (round(v * 65536) & 0xffffffff for v in turn)
+        matrix = be(a, b, 0, c, d, 0, 64 << 16, 0, 0x40000000)
     tkhd = full('tkhd', track + bytes(16) + matrix + be(64 << 16, 64 << 16), version, 3 if enabled else 2)
     clocks = struct.pack('>QQIQ', 0, 0, media_scale, 0) if version else be(0, 0, media_scale, 0)
     mdhd = full('mdhd', clocks + bytes(4), version)
     hdlr = full('hdlr', be(0) + b'vide' + bytes(12) + b'Model\0')
     visual = bytes(6) + struct.pack('>H', dataref) + bytes(16) + struct.pack('>HH', 64, 64) + be(0x480000, 0x480000, 0) + struct.pack('>H', 1) + bytes(32) + struct.pack('>Hh', 24, -1)
     assert len(visual) == 78
-    stsd = full('stsd', be(1) + box(codec, visual + box('avcC', config)))
-    dref = full('dref', be(1) + full('url ', b'elsewhere\0' if external else b'', flags=0 if external else 1))
+    stsd = full('stsd', be(1) + box(codec, visual + box(configbox, config) + extensions))
+    dref = full('dref', be(1) + full('alis' if alias else 'url ', b'elsewhere\0' if external else b'', flags=0 if external else 1))
     minf = box('minf', box('dinf', dref) + box('stbl', stsd + stbl))
     edts = b''
     if edits is not None:
@@ -98,7 +102,7 @@ def expected_packets(offsets, sizes, dts, deltas, cto, *, media_scale=1000,
 
 def classic(*, sizes=(3, 5, 7, 1, 2), deltas=None, cto=None, ctts_version=1,
             compact=0, constant=False, co64=False, chunks=None, mdats=1,
-            faststart=False, large=False, rest=False, sync=None, **kw):
+            faststart=False, large=False, rest=False, sync=None, brand=b'isom', **kw):
     expect = kw.pop('expect', True)
     sizes = list(sizes)
     deltas = list(deltas if deltas is not None else [40] * len(sizes))
@@ -106,7 +110,7 @@ def classic(*, sizes=(3, 5, 7, 1, 2), deltas=None, cto=None, ctts_version=1,
     assert len(sizes) == len(deltas) == len(cto)
     chunks = list(chunks if chunks is not None else ([len(sizes)] if sizes else []))
     assert sum(chunks) == len(sizes) and all(chunks)
-    ftyp = box('ftyp', b'isom' + be(0x200) + b'isomiso2avc1mp41')
+    ftyp = box('ftyp', brand + be(0x200) + b'isomiso2avc1mp41')
     chunk_payloads, first = [], 0
     for n in chunks:
         chunk_payloads.append(b''.join(bytes([i % 251 + 1]) * sizes[i] for i in range(first, first+n)))
@@ -217,6 +221,11 @@ def cases():
     yield 'empty', classic(sizes=())
     yield 'unsigned-ctts', classic(ctts_version=0, cto=(0x80000000,)*5)
     yield 'signed-ctts', classic(cto=(-80, 40, -40, 0, -160))
+    # Apple's writers: signed version-0 offsets, a file alias, a zero terminator.
+    yield 'quicktime', classic(brand=b'qt  ', ctts_version=0, cto=(-80, 40, -40, 0, -160), alias=True, extensions=be(0))
+    yield 'quicktime-ctts-v1', classic(brand=b'qt  ', cto=(80, -40, -40, 0, 0))
+    yield 'alias-iso', classic(alias=True)
+    yield 'sample-extensions', classic(extensions=box('colr', b'nclx' + bytes(7)) + box('pasp', be(1, 1)) + be(0))
     yield 'equal-pts', classic(cto=(0, -40, -80, -120, -160))
     for name, edits in [('clip', [(70, 35, 1)]), ('open', [(0, 80, 1)]),
                         ('gap-open', [(7, -1, 1), (13, -1, 1), (0, 80, 1)]),
@@ -255,6 +264,39 @@ def replace_field(data, kind, offset, value):
     return data[:where] + value + data[where+len(value):]
 
 
+def rotations():
+    """(name, file, expected packets, clockwise degrees) from the track matrix."""
+    turns = [('upright', (1, 0, 0, 1), 0), ('right', (0, 1, -1, 0), 90), ('over', (-1, 0, 0, -1), 180),
+             ('left', (0, -1, 1, 0), 270), ('right-scaled', (0, 1.5, -.75, 0), 90), ('over-scaled', (-2, 0, 0, -.5), 180),
+             # Mirrors, shears, other angles and degenerate matrices are not turned.
+             ('mirror', (-1, 0, 0, 1), 0), ('flip', (1, 0, 0, -1), 0), ('transpose', (0, 1, 1, 0), 0),
+             ('antitranspose', (0, -1, -1, 0), 0), ('angle', (.7071, .7071, -.7071, .7071), 0),
+             ('shear', (1, .25, 0, 1), 0), ('zero', (0, 0, 0, 0), 0), ('half', (0, 1, 0, 0), 0)]
+    for version in (0, 1):
+        for name, turn, degrees in turns:
+            yield (f'turn-{name}-v{version}', *classic(turn=turn, version=version), degrees)
+
+
+def hevc_cases():
+    """(name, file, choice, codecs, None or (track id, codec number, packets))."""
+    config = bytes([1]) + bytes(22)
+    hevc = lambda **kw: dict(codec='hvc1', configbox='hvcC', config=config, **kw)
+    data, packets = classic(**hevc())
+    yield 'hvc1', data, 0, 2, (1, 2, packets)
+    yield 'hvc1-chosen', data, 1, 2, (1, 2, packets)
+    yield 'hvc1-not-accepted', data, 0, 0, None
+    data, packets = classic(**{**hevc(), 'codec': 'hev1'})
+    yield 'hev1', data, 0, 2, (1, 2, packets)
+    data, packets = classic()
+    yield 'avc-with-hevc-accepted', data, 0, 2, (1, 1, packets)
+    data, first, second = tracks_case(hevc())
+    yield 'hevc-then-avc', data, 0, 2, (1, 2, first)
+    yield 'hevc-then-avc-legacy', data, 0, 0, (2, 1, second)
+    yield 'hevc-then-avc-second', data, 2, 2, (2, 1, second)
+    yield 'hevc-disabled', *(tracks_case(hevc(enabled=False))[0], 0, 2), (2, 1, tracks_case(hevc(enabled=False))[2])
+    yield 'dolby-only', classic(**{**hevc(), 'codec': 'dvh1'})[0], 0, 2, None
+
+
 def rejects():
     data, _ = classic(sync=[1, 4])
     fields = [
@@ -289,6 +331,9 @@ def rejects():
                          ('trailing-empty', dict(edits=[(1, 0, 1), (1, -1, 1)]))]:
         yield name, classic(**kwargs)[0], 2
     yield 'config-overcap', classic(config=bytes(8208))[0], 3
+    yield 'alias-external', classic(alias=True, external=True)[0], 2
+    yield 'terminator-nonzero', classic(extensions=be(5))[0], 1
+    yield 'terminator-short', classic(extensions=bytes(3))[0], 1
     yield 'box-size-small', be(7) + b'free', 1
     yield 'box-size-large', be(1) + b'free' + struct.pack('>Q', 0xffffffffffffffff), 1
     yield 'duplicate-moov', data + data[data.index(b'moov')-4:], 1

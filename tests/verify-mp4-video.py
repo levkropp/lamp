@@ -15,17 +15,19 @@ import sys
 from fractions import Fraction
 
 from lamp_test import ROOT, WINDOWS, compile_c, native_object, out_dir
-from mp4_video_fixtures import cases, rejects, classic, replace_field, be, box, tracks_case
+from mp4_video_fixtures import cases, rejects, rotations, hevc_cases, classic, replace_field, be, box, tracks_case
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def invoke(oracle, source, destination, choice=None, timeout=60):
+def invoke(oracle, source, destination, choice=None, timeout=60, codecs=None):
     args = [str(oracle), str(source), str(destination)]
     if choice is not None:
         args.append(str(choice))
+    if codecs is not None:
+        args.append(str(codecs))
     p = subprocess.run(args, capture_output=True, timeout=timeout,
                        **({'creationflags': subprocess.CREATE_NO_WINDOW} if WINDOWS else {}))
     lines = [json.loads(line) for line in p.stdout.splitlines()]
@@ -55,7 +57,7 @@ def main():
     report = dict(result='passed', platform=sys.platform, cpu_only=True,
                   object_sha256=sha(assembly), oracle_sha256=sha(oracle),
                   memory_oracle_sha256=sha(memory), sources={}, models=[], rejects=[],
-                  allocations=[], guards=[], encoded=[], limits=[], tracks=[], api=[])
+                  allocations=[], guards=[], encoded=[], limits=[], tracks=[], rotations=[], codecs=[], api=[])
     for source in sorted((ROOT/'src').glob('video_mp4*')):
         report['sources'][source.relative_to(ROOT).as_posix()] = sha(source)
     for source in (ROOT/'tests/mp4-video-oracle.c', Path(__file__), ROOT/'tests/mp4_video_fixtures.py'):
@@ -95,6 +97,19 @@ def main():
                 assert code == 0 and actual[0]['video_tracks'] == 2 and actual[0]['track_id'] == selected, (name, choice, actual)
                 assert actual[1:-1] == (expected1 if selected == 1 else expected2), (name, choice, actual)
             report['tracks'].append(dict(name=name, choice=choice, rejected=rejected, selected=0 if rejected else selected))
+    for name, data, expected, degrees in rotations():
+        source = model/(name+'.mp4'); source.write_bytes(data)
+        code, actual = invoke(oracle, source, model/'turn.hpa')
+        assert code == 0 and actual[1:-1] == expected and actual[0]['rotation'] == degrees, (name, actual[0], degrees)
+        report['rotations'].append(dict(name=name, degrees=degrees))
+    for name, data, choice, codecs, wanted in hevc_cases():
+        source = model/(name+'.mp4'); source.write_bytes(data)
+        code, actual = invoke(oracle, source, model/'codec.hpa', choice, codecs=codecs)
+        if wanted is None:
+            assert code == 1 and actual == [dict(result='rejected', error=2)], (name, actual)
+        else:
+            assert code == 0 and (actual[0]['track_id'], actual[0]['codec'], actual[1:-1]) == wanted, (name, actual[0])
+        report['codecs'].append(dict(name=name, accepted=wanted is not None))
     # Allocation failure/cancel after every reservation/commit/allocation,
     # including one picture and growth beyond the initial 64 KiB commit.
     for name, n in [('one', 1), ('growth', 2000), ('empty', 0)]:
@@ -161,6 +176,7 @@ def main():
     path = out/'mp4-video-verification.json'
     path.write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(dict(result='passed', models=len(report['models']), rejects=len(report['rejects']),
+                         rotations=len(report['rotations']), codecs=len(report['codecs']),
                          model_packets=sum(x['packets'] for x in report['models']),
                          encoded_packets=sum(x['packets'] for x in report['encoded']), report=str(path))))
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native Mac H.264 decoding: exact images, timestamps, ownership and failures.
+"""Native Mac H.264 and HEVC decoding: exact images, timestamps, ownership and failures.
 
 Known encoded files are compared with independent FFmpeg decodes. Malformed or
 unsupported inputs must be refused by the shared parser before VideoToolbox
@@ -23,7 +23,8 @@ from lamp_test import ROOT, compile_c, mac_library
 
 GENERATED = ROOT/'tests/generated'
 KINDS = ['h264-file', 'h264-reference', 'h264-profile', 'h264-b', 'h264-packet', 'mp4-video', 'mp4-play']
-INPUT_ERROR = b'Unsupported, malformed or inaccessible H.264'
+INPUT_ERROR = b'Unsupported, malformed or inaccessible H.264 or HEVC'
+TURNS = {'rotated-90': 90, 'rotated-180': 180, 'rotated-270': 270}
 
 
 def sha(path):
@@ -56,15 +57,62 @@ def fixtures(out):
         list(pool.map(generate, KINDS))
 
 
+def hevc_fixtures(folder):
+    """x265, VideoToolbox and Apple-muxed files; alpha is checked separately."""
+    folder.mkdir(parents=True, exist_ok=True)
+    source = lambda size='320x180', d=2: ['-f', 'lavfi', '-i', f'testsrc2=size={size}:rate=30:d={d}']
+
+    def x265(name, params='', *options, size='320x180', pix='yuv420p', suffix='.mp4'):
+        ffmpeg(*source(size), '-c:v', 'libx265', '-x265-params', 'log-level=none'+(':'+params if params else ''), '-pix_fmt', pix, *options, folder/(name+suffix))
+    jobs = [lambda a=a, k=k: x265(*a, **k) for a, k in [
+        (('hevc-no-b', 'bframes=0'), {}), (('hevc-pyramid', 'bframes=8:b-pyramid=1:keyint=25'), {}),
+        (('hevc-open', 'keyint=12:min-keyint=12:open-gop=1:bframes=4:scenecut=0'), dict(suffix='.mkv')),
+        (('hevc-closed', 'keyint=12:min-keyint=12:open-gop=0:bframes=4:scenecut=0', '-tag:v', 'hvc1'), {}),
+        (('hevc-ten', 'keyint=20', '-tag:v', 'hvc1'), dict(pix='yuv420p10le', suffix='.mov')),
+        (('hevc-ten-open', 'keyint=10:min-keyint=10:open-gop=1:scenecut=0'), dict(pix='yuv420p10le', suffix='.mkv')),
+        (('hevc-full-range', 'range=full'), dict(pix='yuvj420p')), (('hevc-crop', ''), dict(size='322x182')), (('hevc-crop-ten', ''), dict(size='318x178', pix='yuv420p10le')),
+        (('hevc-slices', 'slices=3'), dict(size='640x360')), (('hevc-layers', 'temporal-layers=3:bframes=3:b-adapt=0:keyint=32'), {}),
+        (('hevc-repeated-sets', 'repeat-headers=1:keyint=10'), {}), (('hevc-lossless', 'lossless=1'), {}), (('hevc-intra', 'keyint=1'), {}),
+        (('hevc-fragments', 'keyint=15', '-movflags', '+frag_keyframe+empty_moov'), {}),
+        (('hevc-vfr', 'keyint=20', '-vf', "setpts='(N+15*floor(N/20))/(30*TB)'", '-fps_mode', 'vfr'), dict(suffix='.mkv'))]]
+    jobs += [lambda: ffmpeg(*source('640x360'), '-c:v', 'hevc_videotoolbox', '-b:v', '3M', '-tag:v', 'hvc1', folder/'hevc-apple.mp4'),
+             lambda: ffmpeg(*source('640x360'), '-c:v', 'hevc_videotoolbox', '-profile:v', 'main10', '-pix_fmt', 'p010le', '-b:v', '3M', '-tag:v', 'hvc1', folder/'hevc-apple-ten.mov')]
+    if not (folder/'complete').exists():
+        with ThreadPoolExecutor(4) as pool:
+            for job in [pool.submit(x) for x in jobs]:
+                job.result()
+        # Starting inside an open GOP leaves leading pictures nobody can decode.
+        ffmpeg('-i', folder/'hevc-open.mkv', '-c', 'copy', folder/'hevc-open-remux.mp4')
+        ffmpeg('-ss', '0.45', '-i', folder/'hevc-open-remux.mp4', '-c', 'copy', folder/'hevc-open-cut.mkv')
+        for degrees in (90, 180, 270):
+            ffmpeg('-display_rotation', -degrees, '-i', folder/'hevc-closed.mp4', '-c', 'copy', folder/f'rotated-{degrees}.mov')
+        # Apple's own writer: signed offsets, file aliases, zero terminators.
+        plain = folder/'plain.m4v'
+        ffmpeg(*source('1280x720', 3), '-f', 'lavfi', '-i', 'sine=d=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-f', 'mp4', plain)
+        for name, preset in [('avconvert-hevc.mov', 'PresetHEVC1920x1080'), ('avconvert-hevc.mp4', 'PresetHEVC1920x1080'), ('avconvert-h264.mov', 'Preset960x540')]:
+            p = call('avconvert', '--preset', preset, '--source', plain, '--output', folder/name, '--replace')
+            assert p.returncode == 0 and (folder/name).exists(), (name, p)
+        plain.unlink()
+        (folder/'complete').write_text('')
+    return sorted(x for x in folder.iterdir() if x.suffix in ('.mp4', '.mov', '.mkv'))
+
+
 def nv12(source, work, name):
-    """Independent reference in the stream's own range, honoring exact crops."""
+    """Independent reference in the stream's own range, honoring exact crops:
+    NV12, or P010 for ten bits. -> bytes, width, height, pictures, codec, format"""
     probe = json.loads(call('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_streams', '-of', 'json', source).stdout)
     stream = probe['streams'][0]
-    assert stream['pix_fmt'] in ('yuv420p', 'yuvj420p'), stream['pix_fmt']
     planar = work/(name+'.yuv')
-    ffmpeg('-flags', 'unaligned', '-i', source, '-map', '0:v:0', '-fps_mode', 'passthrough',
+    w, h, codec = stream['width'], stream['height'], stream['codec_name']
+    if stream['pix_fmt'] == 'yuv420p10le':
+        ffmpeg('-noautorotate', '-flags', 'unaligned', '-i', source, '-map', '0:v:0', '-fps_mode', 'passthrough', '-pix_fmt', 'p010le', '-f', 'rawvideo', planar)
+        data = planar.read_bytes()
+        planar.unlink()
+        assert data and len(data) % (w*h*3) == 0
+        return data, w, h, len(data)//(w*h*3), codec, 'p010'
+    assert stream['pix_fmt'] in ('yuv420p', 'yuvj420p'), stream['pix_fmt']
+    ffmpeg('-noautorotate', '-flags', 'unaligned', '-i', source, '-map', '0:v:0', '-fps_mode', 'passthrough',
            '-pix_fmt', stream['pix_fmt'], '-f', 'rawvideo', planar)
-    w, h = stream['width'], stream['height']
     data = planar.read_bytes()
     planar.unlink()
     size = w*h*3//2
@@ -75,7 +123,7 @@ def nv12(source, work, name):
         result[at:luma] = data[at:luma]
         result[luma:at+size:2] = data[luma:luma+chroma]
         result[luma+1:at+size:2] = data[luma+chroma:at+size]
-    return bytes(result), w, h, len(data)//size
+    return bytes(result), w, h, len(data)//size, codec, 'nv12'
 
 
 def main():
@@ -117,24 +165,27 @@ def main():
         return 'mkv-video', target
     with ThreadPoolExecutor(4) as pool:
         inputs += pool.map(remux, originals)
+    inputs += [('hevc', x) for x in hevc_fixtures(GENERATED/'hevc')]
 
     def exact(item):
         kind, source = item
-        name = f'{kind}-{source.stem}'
-        reference, w, h, frames = nv12(source, work, name)
+        name = f'{kind}-{source.stem}-{source.suffix[1:]}'
+        reference, w, h, frames, codec, layout = nv12(source, work, name)
+        size = len(reference)//frames
         target = work/(name+'.nv12')
         target.unlink(missing_ok=True)
         check, decode = call(cli, '--video-check', source), call(cli, '--video-decode', source, target)
         assert check.returncode == decode.returncode == 0, (name, check, decode)
         actual = target.read_bytes()
         target.unlink()
-        assert len(actual) == len(reference), (name, len(actual)//(w*h*3//2), frames)
+        assert len(actual) == len(reference), (name, len(actual)//size, frames)
         if actual != reference:
             at = next(i for i, (a, b) in enumerate(zip(actual, reference)) if a != b)
-            raise AssertionError((name, 'picture', at//(w*h*3//2), 'byte', at % (w*h*3//2)))
+            raise AssertionError((name, 'picture', at//size, 'byte', at % size))
         text = decode.stdout.decode()
         assert text == check.stdout.decode() and f'width={w} height={h} ' in text and f'frames={frames}\n' in text, text
-        return dict(set=kind, name=source.name, width=w, height=h, frames=frames, bytes=len(actual),
+        assert text.startswith(f'video={codec} ') and f'format={layout} ' in text and f'rotation={TURNS.get(source.stem, 0)} ' in text, text
+        return dict(set=kind, name=source.name, codec=codec, format=layout, width=w, height=h, frames=frames, bytes=len(actual),
                     decoder=text.split('decoder=')[1].split()[0], input_sha256=sha(source),
                     image_sha256=hashlib.sha256(actual).hexdigest())
     with ThreadPoolExecutor(4) as pool:
@@ -192,11 +243,23 @@ def main():
         path = work/(name+'.mp4')
         ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=192x112:rate=24', '-frames:v', '4', '-c:v', 'libx264', *options, path)
         refuse(name, path)
-    for name, codec in [('hevc.mkv', ['-c:v', 'libx265', '-x265-params', 'log-level=none']), ('high10.mkv', ['-c:v', 'libx264', '-pix_fmt', 'yuv420p10le'])]:
+    for name, codec in [('hevc-422.mkv', ['-c:v', 'libx265', '-x265-params', 'log-level=none', '-pix_fmt', 'yuv422p10le']),
+                        ('hevc-444.mp4', ['-c:v', 'libx265', '-x265-params', 'log-level=none', '-pix_fmt', 'yuv444p']),
+                        ('hevc-12.mp4', ['-c:v', 'libx265', '-x265-params', 'log-level=none', '-pix_fmt', 'yuv420p12le']),
+                        ('annex-b.hevc', ['-c:v', 'libx265', '-x265-params', 'log-level=none', '-pix_fmt', 'yuv420p']), ('high10.mkv', ['-c:v', 'libx264', '-pix_fmt', 'yuv420p10le'])]:
         path = work/name
         if ' '+codec[1]+' ' not in encoders:
             continue
         ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=192x112:rate=24', '-frames:v', '4', *codec, path)
+        refuse(name, path)
+    # The checker, not the container, must notice what changed inside.
+    source = GENERATED/'hevc/hevc-closed.mp4'
+    stored = source.read_bytes()
+    probe = json.loads(call('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_packets', '-of', 'json', source).stdout)
+    where = [int(x['pos']) for x in probe['packets']]
+    for name, at, value in [('hevc-type', where[5]+4, b'\x18'), ('hevc-length', where[5], b'\x7f'), ('hevc-config', stored.index(b'hvcC')+4, b'\2')]:
+        path = work/(name+'.mp4')
+        path.write_bytes(stored[:at]+value+stored[at+1:])
         refuse(name, path)
     copied = (work/'mp4-video-base.mkv').read_bytes()
     for name, data in [('mkv-truncated', copied[:-9]), ('mkv-header', copied[:200]), ('mkv-magic', copied[:4]+bytes(60))]:
@@ -210,6 +273,28 @@ def main():
     ffmpeg('-f', 'lavfi', '-i', 'sine=d=0.2', '-c:a', 'aac', path)
     refuse('audio-only', path)
     refuse('missing', work/'does-not-exist.mp4')
+    # The system treats the color planes of a file with an alpha layer in its own
+    # way; brightness is exact, and the picture is shown opaque.
+    alpha, target = work/'alpha.mov', work/'alpha.nv12'
+    ffmpeg('-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=30:d=1,format=bgra,colorchannelmixer=aa=0.5', '-c:v', 'hevc_videotoolbox',
+           '-allow_sw', '1', '-alpha_quality', '0.6', '-b:v', '1M', '-tag:v', 'hvc1', alpha)
+    target.unlink(missing_ok=True)
+    assert call(cli, '--video-decode', alpha, target).returncode == 0
+    actual, (reference, w, h, frames, *_) = target.read_bytes(), nv12(alpha, work, 'alpha')
+    size = w*h*3//2
+    assert len(actual) == len(reference) and all(actual[i*size:i*size+w*h] == reference[i*size:i*size+w*h] for i in range(frames))
+    target.unlink()
+    layered = dict(frames=frames, luma='exact')
+    # An edit can start inside a picture. Its rest is shown; FFmpeg drops it.
+    cut, target = work/'edit-inside.mp4', work/'edit-inside.nv12'
+    ffmpeg('-ss', '0.45', '-i', GENERATED/'hevc/hevc-open-remux.mp4', '-c', 'copy', cut)
+    target.unlink(missing_ok=True)
+    assert call(cli, '--video-decode', cut, target).returncode == 0
+    reference, w, h, frames, *_ = nv12(cut, work, 'edit-inside')
+    actual, shown = target.read_bytes(), json.loads(call(driver, cut, 2).stdout)['pictures']
+    target.unlink()
+    assert actual[w*h*3//2:] == reference and len(shown) == frames+1, (len(shown), frames)
+    assert shown[0][0] == 0 and 0 < shown[0][1] < 10**9//30, shown[:2]
     kept = work/'existing.nv12'
     kept.write_bytes(b'existing user output\0')
     alias = work/'alias.mp4'
@@ -251,12 +336,12 @@ def main():
     print(f'{len(failures)} refusals and controlled failures', flush=True)
 
     sources = ['src/mac/video.s', 'src/mac/cli_video.inc', 'src/mac/bridge.s', 'src/mac/platform.s', 'src/h264.s',
-               'src/video_mp4.s', 'src/video_mkv.s', 'src/video_mp4_h264.s', 'tests/mac-video-oracle.c', 'tests/verify-macos-video.py']
+               'src/video_mp4.s', 'src/video_mkv.s', 'src/video_mp4_h264.s', 'src/hevc.s', 'tests/mac-video-oracle.c', 'tests/verify-macos-video.py']
     report = dict(result='passed', platform=platform.platform(), machine=platform.machine(),
                   reference=call('ffmpeg', '-version').stdout.decode().splitlines()[0],
-                  scope='Shared assembly demuxing/parsing with VideoToolbox decoding: CPU-visible NV12, metadata and ownership. No window, audio clock, latency or power measurement.',
+                  scope='Shared assembly demuxing/parsing with VideoToolbox decoding: CPU-visible NV12/P010, metadata and ownership. No window, audio clock, latency or power measurement.',
                   files=len(images), frames=sum(x['frames'] for x in images), image_bytes=sum(x['bytes'] for x in images),
-                  images=images, sessions=sessions, failures=failures,
+                  images=images, alpha=layered, sessions=sessions, failures=failures,
                   cli_sha256=sha(cli), sources={s: sha(ROOT/s) for s in sources})
     path = out/'macos-video-verification.json'
     path.write_text(json.dumps(report, indent=2)+'\n')

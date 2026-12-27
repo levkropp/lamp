@@ -175,6 +175,45 @@ def cases():
             padding=rng.random() < .3, foreign=rng.random() < .3, cues=rng.random() < .3)
 
 
+def video(*projection):
+    return element(0xE0, uint(0xB0, 64)+uint(0xBA, 64)+element(0x7670, b''.join(projection)))
+
+
+def rotation_cases():
+    """(name, file and packets, clockwise degrees). ProjectionPoseRoll is a
+    counterclockwise angle in degrees."""
+    pictures = [picture(k*10, key=True) for k in range(3)]
+    single, double = (lambda v: element(0x7675, struct.pack('>f', v))), (lambda v: element(0x7675, struct.pack('>d', v)))
+    flat, yaw, pitch = uint(0x7671, 0), 0x7673, 0x7674
+    zero = element(yaw, struct.pack('>f', 0))+element(pitch, struct.pack('>f', -0.0))
+    for name, fields, degrees in [
+            ('none', [], 0), ('upright', [flat, single(0)], 0), ('left', [flat, single(90)], 270),
+            ('right', [flat, single(-90)], 90), ('over', [flat, single(180)], 180), ('under', [flat, single(-180)], 180),
+            ('double-left', [double(90)], 270), ('double-right', [double(-90), flat], 90), ('plain', [zero, single(-90)], 90),
+            ('angle', [flat, single(45)], 0), ('near', [flat, double(90.5)], 0), ('empty', [flat, element(0x7675)], 0),
+            ('sphere', [uint(0x7671, 1), single(90)], 0), ('yaw', [flat, element(yaw, struct.pack('>f', 10)), single(90)], 0),
+            ('pitch', [single(90), element(pitch, struct.pack('>f', -5))], 0)]:
+        yield name, movie(pictures, extra_entry=video(*fields)), degrees
+    first = entry(1, codec=b'V_VP9', extra=video(single(90)))
+    yield 'other-track', movie(pictures, number=2, entries=first+entry(2)), 0
+
+
+def hevc_cases():
+    """(name, file and packets, choice, codecs, None or (track, codec number))."""
+    pictures = [picture(k*10, key=True) for k in range(3)]
+    hevc = dict(codec=b'V_MPEGH/ISO/HEVC', private=bytes([1])+bytes(22))
+    one = movie(pictures, entries=entry(1, **hevc))
+    yield 'hevc', one, 0, 2, (1, 2)
+    yield 'hevc-chosen', one, 1, 2, (1, 2)
+    yield 'hevc-not-accepted', one, 0, 0, None
+    yield 'hevc-near', movie(pictures, entries=entry(1, codec=b'V_MPEGH/ISO/HEVX')), 0, 2, None
+    yield 'avc', movie(pictures), 0, 2, (1, 1)
+    both = entry(1, **hevc)+entry(2)
+    yield 'hevc-first', movie(pictures, entries=both), 0, 2, (1, 2)
+    yield 'hevc-skipped', movie(pictures, number=2, entries=both), 0, 0, (2, 1)
+    yield 'avc-second', movie(pictures, number=2, entries=both), 2, 2, (2, 1)
+
+
 def track_cases():
     """(name, file with tracks numbered 1..n, choice, selected number or None)."""
     pictures = [picture(k*10, key=True) for k in range(3)]

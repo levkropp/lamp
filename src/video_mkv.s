@@ -20,10 +20,12 @@
 .equ VK_ENTRY_DELAY, 1616
 .equ VK_ENTRY_PERIOD, 1624
 .equ VK_TYPE, 1632
-.equ VK_AVC, 1636
+.equ VK_CODEC, 1636
 .equ VK_UNSUPPORTED, 1640
 .equ VK_ENABLED, 1644
 .equ VK_DEFAULT, 1648
+.equ VK_TURN, 1652
+.equ VK_FLAT, 1656              # 0 while the projection is a plain rectangle
 .equ VK_SEEN_INFO, 1
 .equ VK_SEEN_SCALE, 2
 .equ VK_SEEN_TRACKS, 4
@@ -47,6 +49,12 @@
 .equ VK_ID_PERIOD, 0x23e383
 .equ VK_ID_TRACK_SCALE, 0x23314f
 .equ VK_ID_ENCODINGS, 0x6d80
+.equ VK_ID_VIDEO, 0xe0
+.equ VK_ID_PROJECTION, 0x7670
+.equ VK_ID_PROJECTION_TYPE, 0x7671
+.equ VK_ID_YAW, 0x7673
+.equ VK_ID_PITCH, 0x7674
+.equ VK_ID_ROLL, 0x7675
 .equ VK_ID_CLUSTER, 0x1f43b675
 .equ VK_ID_TIMESTAMP, 0xe7
 .equ VK_ID_SIMPLE_BLOCK, 0xa3
@@ -63,7 +71,12 @@
 RODATA
 vk_matroska: .ascii "matroska"
 vk_avc: .ascii "V_MPEG4/ISO/AVC"
+vk_hevc: .ascii "V_MPEGH/ISO/HEVC"
 .equ VK_AVC_BYTES, 15
+.equ VK_HEVC_BYTES, 16
+.p2align 3
+vk_turns:                              # roll as big-endian float, clockwise turn
+    .long 0x0000b442,270, 0x0000b4c2,90, 0x00003443,180, 0x000034c3,180, 0,0
 
 # RCX=ctx,RDX=cursor,R8=parent end ->EAX=ID with its marker,RDX=payload,
 # R8=payload end,R9D=0; an unknown size keeps the parent end and sets R9D=1.
@@ -335,6 +348,116 @@ LOCALFN vk_info
     ret
 ENDFN vk_info
 
+# RCX=ctx,RDX=Projection payload,R8=end ->1/0. A plain rectangle rolled by a
+# right angle sets VK_TURN; anything else displays unrotated.
+LOCALFN vk_projection
+    push rbx
+    push rsi
+    push rdi
+    sub rsp, 32
+    mov rbx, rcx
+    mov rsi, rdx
+    mov rdi, r8
+.Lvk_projection_next:
+    cmp rsi, rdi
+    jae .Lvk_projection_ok
+    mov rcx, rbx
+    mov rdx, rsi
+    mov r8, rdi
+    call vk_child
+    test eax, eax
+    jz .Lvk_projection_return
+    mov rsi, r8
+    cmp eax, VK_ID_ROLL
+    je .Lvk_projection_roll
+    cmp eax, VK_ID_PROJECTION_TYPE
+    je .Lvk_projection_plain
+    cmp eax, VK_ID_YAW
+    je .Lvk_projection_plain
+    cmp eax, VK_ID_PITCH
+    jne .Lvk_projection_next
+.Lvk_projection_plain:                 # these must be zero, integer or float
+    cmp rdx, r8
+    jae .Lvk_projection_next
+    movzx eax, byte ptr [rdx]
+    inc rdx
+    and eax, 0x7f                      # -0.0 is zero as well
+    or [rbx+VK_FLAT], eax
+    jmp .Lvk_projection_plain
+.Lvk_projection_roll:
+    sub r8, rdx
+    cmp r8, 4
+    je .Lvk_projection_single
+    cmp r8, 8
+    jne .Lvk_projection_next
+    movq xmm0, [rdx]
+    movq rax, xmm0
+    bswap rax
+    movq xmm0, rax
+    cvtsd2ss xmm0, xmm0
+    movd eax, xmm0
+    bswap eax
+    jmp .Lvk_projection_match
+.Lvk_projection_single:
+    mov eax, [rdx]
+.Lvk_projection_match:
+    lea r9, [rip+vk_turns]
+.Lvk_projection_turn:
+    cmp dword ptr [r9], 0
+    je .Lvk_projection_next
+    cmp eax, [r9]
+    je .Lvk_projection_found
+    add r9, 8
+    jmp .Lvk_projection_turn
+.Lvk_projection_found:
+    mov eax, [r9+4]
+    mov [rbx+VK_TURN], eax
+    jmp .Lvk_projection_next
+.Lvk_projection_ok:
+    mov eax, 1
+.Lvk_projection_return:
+    add rsp, 32
+    pop rdi
+    pop rsi
+    pop rbx
+    ret
+ENDFN vk_projection
+
+# RCX=ctx,RDX=Video payload,R8=end ->1/0. Only its Projection matters here.
+LOCALFN vk_video
+    push rbx
+    push rsi
+    push rdi
+    sub rsp, 32
+    mov rbx, rcx
+    mov rsi, rdx
+    mov rdi, r8
+.Lvk_video_next:
+    cmp rsi, rdi
+    jae .Lvk_video_ok
+    mov rcx, rbx
+    mov rdx, rsi
+    mov r8, rdi
+    call vk_child
+    test eax, eax
+    jz .Lvk_video_return
+    mov rsi, r8
+    cmp eax, VK_ID_PROJECTION
+    jne .Lvk_video_next
+    call vk_projection
+    test eax, eax
+    jnz .Lvk_video_next
+    jmp .Lvk_video_return
+.Lvk_video_ok:
+    mov eax, 1
+.Lvk_video_return:
+    add rsp, 32
+    pop rdi
+    pop rsi
+    pop rbx
+    ret
+ENDFN vk_video
+
 # RCX=ctx,RDX=TrackEntry payload,R8=end ->1/0. Counts video tracks and selects
 # the numbered one, or the first supported enabled one, preferring FlagDefault.
 LOCALFN vk_track
@@ -352,7 +475,9 @@ LOCALFN vk_track
     mov [rbx+VK_ENTRY_DELAY], rax
     mov [rbx+VK_ENTRY_PERIOD], rax
     mov [rbx+VK_TYPE], eax
-    mov [rbx+VK_AVC], eax
+    mov [rbx+VK_CODEC], eax
+    mov [rbx+VK_TURN], eax
+    mov [rbx+VK_FLAT], eax
     mov [rbx+VK_UNSUPPORTED], eax
     mov dword ptr [rbx+VK_ENABLED], 1
     mov dword ptr [rbx+VK_DEFAULT], 1
@@ -374,6 +499,8 @@ LOCALFN vk_track
     je .Lvk_track_scale
     cmp eax, VK_ID_ENCODINGS
     je .Lvk_track_unsupported
+    cmp eax, VK_ID_VIDEO
+    je .Lvk_track_video
     mov r11d, VK_NUMBER
     cmp eax, VK_ID_NUMBER
     je .Lvk_track_long
@@ -393,6 +520,11 @@ LOCALFN vk_track
     cmp eax, VK_ID_DEFAULT
     je .Lvk_track_flag
     jmp .Lvk_track_next
+.Lvk_track_video:
+    call vk_video
+    test eax, eax
+    jnz .Lvk_track_next
+    jmp .Lvk_track_return
 .Lvk_track_long:
     call vk_uint
     mov [rbx+r11], rax
@@ -421,16 +553,24 @@ LOCALFN vk_track
     jmp .Lvk_track_codec
 .Lvk_track_codec_compare:
     sub r8, rdx
-    cmp r8, VK_AVC_BYTES
-    jne .Lvk_track_next
     lea r9, [rip+vk_avc]
+    mov r10d, VM_AVC
+    cmp r8, VK_AVC_BYTES
+    je .Lvk_track_codec_text
+    lea r9, [rip+vk_hevc]
+    mov r10d, VM_HEVC
+    cmp r8, VK_HEVC_BYTES
+    jne .Lvk_track_next
+    test dword ptr [rbx+VM_ACCEPT], VM_ACCEPT_HEVC
+    jz .Lvk_track_next
+.Lvk_track_codec_text:                 # first and last eight bytes overlap
     mov rax, [rdx]
     cmp rax, [r9]
     jne .Lvk_track_next
-    mov rax, [rdx+VK_AVC_BYTES-8]
-    cmp rax, [r9+VK_AVC_BYTES-8]
+    mov rax, [rdx+r8-8]
+    cmp rax, [r9+r8-8]
     jne .Lvk_track_next
-    mov dword ptr [rbx+VK_AVC], 1
+    mov [rbx+VK_CODEC], r10d
     jmp .Lvk_track_next
 .Lvk_track_scale:                      # only the ordinary 1.0 clock
     sub r8, rdx
@@ -453,8 +593,8 @@ LOCALFN vk_track
     jne .Lvk_track_ok
     inc dword ptr [rbx+VM_VIDEO_COUNT]
     xor eax, eax                       # supported
-    cmp dword ptr [rbx+VK_AVC], 1
-    jne .Lvk_track_supported
+    cmp dword ptr [rbx+VK_CODEC], 0
+    je .Lvk_track_supported
     cmp dword ptr [rbx+VK_UNSUPPORTED], 0
     jne .Lvk_track_supported
     cmp qword ptr [rbx+VK_NUMBER], 0
@@ -489,7 +629,14 @@ LOCALFN vk_track
     je .Lvk_track_ok
 .Lvk_track_select:
     mov dword ptr [rbx+VM_SELECTED], 1
-    mov dword ptr [rbx+VM_CODEC], 1
+    mov eax, [rbx+VK_CODEC]
+    mov [rbx+VM_CODEC], eax
+    xor eax, eax
+    cmp dword ptr [rbx+VK_FLAT], 0
+    jne .Lvk_track_turned
+    mov eax, [rbx+VK_TURN]
+.Lvk_track_turned:
+    mov [rbx+VM_ROTATION], eax
     mov eax, [rbx+VK_DEFAULT]
     mov [rbx+VK_CHOSEN_DEFAULT], eax
     mov rax, [rbx+VK_NUMBER]
@@ -1021,8 +1168,10 @@ FN video_mkv_open
     mov qword ptr [rbx+VK_BLOCK_SPAN], -1
     test r13, r13
     jz .Lvk_open_input
-    cmp dword ptr [r13+4], 0
-    jne .Lvk_open_bad
+    mov eax, [r13+4]
+    test eax, ~VM_ACCEPT_HEVC
+    jnz .Lvk_open_bad
+    mov [rbx+VM_ACCEPT], eax
     mov eax, [r13]
     mov [rbx+VM_CHOICE], eax
     mov rax, [r13+8]

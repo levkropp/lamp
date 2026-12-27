@@ -765,6 +765,106 @@
     "audio-not-counted",
     "padded-codec"
   ],
+  "rotations": [
+    {
+      "name": "none",
+      "degrees": 0
+    },
+    {
+      "name": "upright",
+      "degrees": 0
+    },
+    {
+      "name": "left",
+      "degrees": 270
+    },
+    {
+      "name": "right",
+      "degrees": 90
+    },
+    {
+      "name": "over",
+      "degrees": 180
+    },
+    {
+      "name": "under",
+      "degrees": 180
+    },
+    {
+      "name": "double-left",
+      "degrees": 270
+    },
+    {
+      "name": "double-right",
+      "degrees": 90
+    },
+    {
+      "name": "plain",
+      "degrees": 90
+    },
+    {
+      "name": "angle",
+      "degrees": 0
+    },
+    {
+      "name": "near",
+      "degrees": 0
+    },
+    {
+      "name": "empty",
+      "degrees": 0
+    },
+    {
+      "name": "sphere",
+      "degrees": 0
+    },
+    {
+      "name": "yaw",
+      "degrees": 0
+    },
+    {
+      "name": "pitch",
+      "degrees": 0
+    },
+    {
+      "name": "other-track",
+      "degrees": 0
+    }
+  ],
+  "codecs": [
+    {
+      "name": "hevc",
+      "accepted": true
+    },
+    {
+      "name": "hevc-chosen",
+      "accepted": true
+    },
+    {
+      "name": "hevc-not-accepted",
+      "accepted": false
+    },
+    {
+      "name": "hevc-near",
+      "accepted": false
+    },
+    {
+      "name": "avc",
+      "accepted": true
+    },
+    {
+      "name": "hevc-first",
+      "accepted": true
+    },
+    {
+      "name": "hevc-skipped",
+      "accepted": true
+    },
+    {
+      "name": "avc-second",
+      "accepted": true
+    }
+  ],
   "rejects": [
     {
       "name": "laced-1",
@@ -968,21 +1068,21 @@
       "test": "api",
       "name": "simple",
       "result": "passed",
-      "checks": 76518,
+      "checks": 334483,
       "independent_packets": 11
     },
     {
       "test": "api",
       "name": "none",
       "result": "passed",
-      "checks": 75035,
+      "checks": 332986,
       "independent_packets": 0
     },
     {
       "test": "api",
       "name": "b-pictures",
       "result": "passed",
-      "checks": 76911,
+      "checks": 334876,
       "independent_packets": 14
     },
     {
@@ -1019,7 +1119,7 @@
       "checks": 27232804,
       "opens": 3074,
       "packets": 22122,
-      "mutation_fingerprint": "a37b2c9c617f9c30"
+      "mutation_fingerprint": "726dd609065933f1"
     }
   ],
   "limits": [
@@ -1095,13 +1195,13 @@
     }
   ],
   "sources": {
-    "src/video_mkv.s": "292be6576c7dfa587245c4e75e94b57583d92c30689b6e41e1e837085c14a1c7",
-    "src/video_mp4.s": "d07fcfa96151dcdf44f0026d07604b4922dec43cbbc5efeac51dfc2bea8db58f",
-    "src/video_mp4.inc": "1c9ea068b78c3f825fe045e55055512fb459b58aea214563538f8f8b44a34176",
+    "src/video_mkv.s": "71879a8c09af260264dc3d6e593116a07666c2552f29675b76869c357de05e32",
+    "src/video_mp4.s": "52f73d6fe3164c0d4cf64f57292ae3150e1073580460209b8aacfe6d845b26e7",
+    "src/video_mp4.inc": "47c7898f575f1e68e0f4dda370737b8c38c5fb058c5050ffa141bdfff0be440f",
     "src/video_mp4_time.inc": "91fa6d7fc62530d6582abad37e7951f127e962d4fb09c1c1bae3e34b55e813b0",
-    "tests/mp4-video-oracle.c": "e23098405397b7e91793e7b4c8c530d0ee96b4ed8bb4e4530154f0ad6666fe62",
-    "tests/mkv_video_fixtures.py": "b55895a4feea86a129894291214b637c285d4d4111a21f782edb7142fc9ec67b",
-    "tests/verify-mkv-video.py": "d4d1af13fc3381a091508ebce823c75996ad2f92f7ea8f44aa52679134b3910f"
+    "tests/mp4-video-oracle.c": "2cc572de24256fd99a434f86c647c141849b402a6e588d0c5208dcee0b4490a9",
+    "tests/mkv_video_fixtures.py": "d5fcca881d419ed200980916c050517a49e143e59585b43b9cae04803717b217",
+    "tests/verify-mkv-video.py": "40f6dda3e0f3d30dd9344deaa97803501890b014bc52e6f49056fb33ab196421"
   },
-  "object_sha256": "e5032eae5b31c5af76888d17757eb31c5c321f11f9a3f82438eea70516fe92d2"
+  "object_sha256": "6ee83577be31aa4f5e55643b1a3ce5120a5c02e1a8c7159539ef3975940a3902"
 }

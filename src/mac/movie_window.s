@@ -167,14 +167,38 @@ FN _lamp_movie_view
 9:  LEAVE
     ret
 
-// Give view x0 its own display layer, black around the picture.
+// Give view x0 a black layer that hosts the display layer, which on_layout turns
+// and fits whenever the view changes size.
 host_layer:
     ENTER
+    mov x21, x0
+    LITERAL x0, "LAMPMovieLayout"
+    bl _objc_getClass
+    cbnz x0, 1f
+    CLASS "NSObject"
+    LITERAL x1, "LAMPMovieLayout"
+    mov x2, #0
+    bl _objc_allocateClassPair
     mov x19, x0
+    IMPLEMENT "layoutSublayersOfLayer:", on_layout, "v@:@"
+    mov x0, x19
+    bl _objc_registerClassPair
+    mov x0, x19
+1:  SEND "new"
+    mov x22, x0 // lives as long as the application
     CLASS "AVSampleBufferDisplayLayer"
     SEND "new"
     PUT x0, layer
+    CLASS "CALayer"
+    SEND "new"
+    PUT x0, backdrop
     mov x20, x0
+    GET x2, layer
+    SEND "addSublayer:"
+    mov x0, x20
+    mov x2, x22
+    SEND "setLayoutManager:"
+    mov x19, x21
     CLASS "NSColor"
     SEND "blackColor"
     SEND "CGColor"
@@ -190,6 +214,49 @@ host_layer:
     LEAVE
     ret
 
+// CALayoutManager: self, selector, backdrop. The display layer covers the
+// backdrop after its rotation, so a quarter turn exchanges its sides.
+on_layout:
+    ENTER 48
+    mov x19, x2
+    CLASS "CATransaction"
+    SEND "begin"
+    CLASS "CATransaction"
+    mov x2, #1
+    SEND "setDisableActions:"
+    mov x0, x19
+    SEND "bounds"
+    fmov d4, #0.5
+    fmul d5, d2, d4
+    fmul d6, d3, d4
+    fadd d0, d0, d5
+    fadd d1, d1, d6
+    stp d0, d1, [sp] // center
+    stp d2, d3, [sp, #16]
+    GET w20, _lamp_video_rotation
+    PUT w20, laid_rotation
+    mov w9, #90
+    udiv w20, w20, w9
+    tbz w20, #0, 1f
+    stp d3, d2, [sp, #16]
+1:  GET x0, layer
+    fmov d0, xzr
+    fmov d1, xzr
+    ldp d2, d3, [sp, #16]
+    SEND "setBounds:"
+    GET x0, layer
+    ldp d0, d1, [sp]
+    SEND "setPosition:"
+    GET x0, layer
+    ADR x2, turns
+    mov w9, #48
+    umaddl x2, w20, w9, x2
+    SEND "setAffineTransform:"
+    CLASS "CATransaction"
+    SEND "commit"
+    LEAVE
+    ret
+
 // Remove the shown picture when a host closes its movie.
 FN _lamp_movie_blank
     ENTER
@@ -200,7 +267,8 @@ FN _lamp_movie_blank
 1:  LEAVE
     ret
 
-// -> d0 width, d1 height: the picture with its sample aspect ratio
+// -> d0 width, d1 height: the picture as shown, with its sample aspect ratio and
+// rotation
 FN _lamp_movie_display_size
     ENTER 16
     mov x0, sp
@@ -215,7 +283,15 @@ FN _lamp_movie_display_size
     fcmp d0, #0.0
     b.gt 2f
 1:  ldp d0, d1, [sp]
-2:  LEAVE
+2:  GET w9, _lamp_video_rotation
+    cmp w9, #90
+    mov w10, #270
+    ccmp w9, w10, #4, ne
+    b.ne 3f
+    fmov d2, d0
+    fmov d0, d1
+    fmov d1, d2
+3:  LEAVE
     ret
 
 make_menu: // Cmd+Q only; other keys belong to the view
@@ -366,7 +442,13 @@ display:
     ENTER 112
     GET x19, _lamp_movie_picture
     cbz x19, 9f
-    GET x0, layer
+    GET w9, _lamp_video_rotation
+    GET w10, laid_rotation
+    cmp w9, w10
+    b.eq 1f
+    GET x2, backdrop // another movie in the same view
+    bl on_layout
+1:  GET x0, layer
     SEND "status"
     cmp x0, #2 // failed, for example after the display session changed
     b.ne 1f
@@ -677,13 +759,20 @@ avfoundation_path: .asciz "/System/Library/Frameworks/AVFoundation.framework/AVF
 never: .double 1.0e10
 second: .double 1.0e9
 screen_share: .double 0.8
+turns: // CGAffineTransform for each clockwise quarter turn; y grows upwards
+    .double 1, 0, 0, 1, 0, 0
+    .double 0, -1, 1, 0, 0, 0
+    .double -1, 0, 0, -1, 0, 0
+    .double 0, 1, -1, 0, 0, 0
 volume_step: .float 0.05
 .data
 .p2align 3
 application: .quad 0
 window: .quad 0
 layer: .quad 0
+backdrop: .quad 0
 timer: .quad 0
 description: .quad 0
 activity: .quad 0
 closes_at: .quad 0
+laid_rotation: .long 0

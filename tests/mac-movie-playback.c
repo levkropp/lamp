@@ -16,7 +16,7 @@ typedef struct{uint64_t epoch;int64_t ns;uint32_t state,r0;uint64_t frames;uint3
 static uint64_t now(void){return clock_gettime_nsec_np(CLOCK_UPTIME_RAW);}
 #define CHECK(x) do{if(!(x)){fprintf(stderr,"movie line %d: %s (state %u audio %u time %lld end %lld shown %llu dropped %llu)\n",__LINE__,#x,lamp_movie_state,lamp_state,(long long)lamp_movie_time,(long long)lamp_movie_end,(unsigned long long)lamp_movie_presented,(unsigned long long)lamp_movie_dropped);exit(1);}}while(0)
 /* Pictures carry their index as a 16-bit binary pattern of 16 px blocks. */
-static int index_of(void){CVPixelBufferRef b=lamp_movie_picture;if(!b)return -1;CVPixelBufferLockBaseAddress(b,1);const unsigned char*p=CVPixelBufferGetBaseAddressOfPlane(b,0);size_t n=CVPixelBufferGetBytesPerRowOfPlane(b,0);int v=0;for(int i=0;i<16;i++)v|=(p[n*8+i*16+8]>128)<<i;CVPixelBufferUnlockBaseAddress(b,1);return v;}
+static int index_of(void){CVPixelBufferRef b=lamp_movie_picture;if(!b)return -1;CVPixelBufferLockBaseAddress(b,1);const unsigned char*p=CVPixelBufferGetBaseAddressOfPlane(b,0);size_t n=CVPixelBufferGetBytesPerRowOfPlane(b,0);int v=0,wide=CVPixelBufferGetPixelFormatType(b)>>24=='x';for(int i=0;i<16;i++)v|=(p[n*8+((i*16+8)<<wide)+wide]>128)<<i;CVPixelBufferUnlockBaseAddress(b,1);return v;}
 static int64_t pts[100000];static int count;
 int64_t lamp_movie_wait(void);
 int main(int argc,char**argv){

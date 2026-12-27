@@ -76,7 +76,8 @@ static void allocation_tests(const unsigned char*data,size_t bytes){
 static void api_tests(const unsigned char*data,size_t bytes){
     Context a,b;Options options;volatile uint32_t ca=0,cb=0;unsigned char snapshot[8192];Packet pa,pb,previous;unsigned count=0;int ra,rb;
     fresh(&a);memset(&pa,0xa7,80);previous=pa;CHECK(video_mp4_next(a.ctx,&pa)==-1 && u32(a.ctx+28)==1 && !memcmp(&pa,&previous,80));CHECK(!video_mp4_rewind(a.ctx,2));closed(&a);
-    fresh(&a);options=(Options){0,1,&ca,1};CHECK(!video_mp4_open(a.ctx,data,bytes,&options) && u32(a.ctx+28)==1);closed(&a);
+    for(uint32_t codecs=1;codecs;codecs<<=1)if(codecs!=2){fresh(&a);options=(Options){0,codecs,&ca,1};CHECK(!video_mp4_open(a.ctx,data,bytes,&options) && u32(a.ctx+28)==1);closed(&a);}
+    fresh(&a);options=(Options){0,2,&ca,1};CHECK(video_mp4_open(a.ctx,data,bytes,&options) && u32(a.ctx+100)==1);video_mp4_close(a.ctx);closed(&a);
     fresh(&a);options=(Options){0,0,&ca,0};CHECK(!video_mp4_open(a.ctx,data,bytes,&options) && u32(a.ctx+28)==1);closed(&a);
     fresh(&a);CHECK(!video_mp4_open(a.ctx,0,bytes,0) && u32(a.ctx+28)==1);closed(&a);
     fresh(&a);CHECK(!video_mp4_open(a.ctx,data,7,0) && u32(a.ctx+28)==1);closed(&a);
@@ -137,7 +138,7 @@ static void guarded(const unsigned char*data,size_t bytes){
 }
 int main(int argc,char**argv){
     FILE*f,*out;long length;unsigned char*data;Context c;Options options;volatile uint32_t cancel=0;unsigned count,config_size,i,n=0;Packet packet,previous;uint32_t*ranks;int result;uint64_t first=1469598103934665603ULL,second=first;
-    CHECK(argc==3 || argc==4);CHECK(sizeof(Packet)==80 && sizeof(Options)==24);
+    CHECK(argc>=3 && argc<=5);CHECK(sizeof(Packet)==80 && sizeof(Options)==24);
     f=fopen(argv[1],"rb");CHECK(f);CHECK(!fseek(f,0,SEEK_END));length=ftell(f);CHECK(length>=0 && length<=536870912);CHECK(!fseek(f,0,SEEK_SET));
     data=malloc((size_t)length+1);CHECK(data);CHECK(fread(data,1,length,f)==(size_t)length);fclose(f);
     if(!strcmp(argv[2],"--scan")){scan(data,length);printf("{\"result\":\"passed\",\"checks\":%llu,\"opens\":%llu,\"packets\":%llu,\"fingerprint\":\"%016llx\"}\n",(unsigned long long)checks,(unsigned long long)guard_opens,(unsigned long long)guard_packets,(unsigned long long)guard_fingerprint);free(data);return 0;}
@@ -146,7 +147,7 @@ int main(int argc,char**argv){
 #ifdef LAMP_MEMORY_ORACLE
     if(!strcmp(argv[2],"--alloc")){allocation_tests(data,length);free(data);return 0;}
 #endif
-    memset(&c,0xa5,sizeof(c));memset(c.ctx,0,sizeof(c.ctx));options=(Options){argc==4?(uint32_t)strtoul(argv[3],0,10):0,0,&cancel,1};
+    memset(&c,0xa5,sizeof(c));memset(c.ctx,0,sizeof(c.ctx));options=(Options){argc>=4?(uint32_t)strtoul(argv[3],0,10):0,argc==5?(uint32_t)strtoul(argv[4],0,10):0,&cancel,1};
     if(!video_mp4_open(c.ctx,data,length,&options)){
         printf("{\"result\":\"rejected\",\"error\":%u}\n",u32(c.ctx+28));guards(&c);video_mp4_close(c.ctx);video_mp4_close(c.ctx);guards(&c);for(i=0;i<8192;++i)CHECK(!c.ctx[i]);free(data);return 1;
     }
@@ -156,7 +157,7 @@ int main(int argc,char**argv){
     ranks=malloc(((size_t)count+1)*4);CHECK(ranks);
     for(i=0;i<count;++i)ranks[i]=UINT32_MAX;
     for(i=0;i<count;++i){unsigned index=u32((const unsigned char*)(uintptr_t)u64(c.ctx+184)+i*4);CHECK(index<count && ranks[index]==UINT32_MAX);ranks[index]=i;}
-    printf("{\"result\":\"opened\",\"count\":%u,\"track_id\":%u,\"video_tracks\":%u,\"media_scale\":%u,\"movie_scale\":%u,\"gap_ns\":%llu,\"edit_end_ns\":%llu,\"config\":\"",count,u32(c.ctx+112),u32(c.ctx+116),u32(c.ctx+104),u32(c.ctx+108),(unsigned long long)u64(c.ctx+160),(unsigned long long)u64(c.ctx+176));
+    printf("{\"result\":\"opened\",\"count\":%u,\"track_id\":%u,\"video_tracks\":%u,\"media_scale\":%u,\"movie_scale\":%u,\"gap_ns\":%llu,\"edit_end_ns\":%llu,\"codec\":%u,\"rotation\":%u,\"config\":\"",count,u32(c.ctx+112),u32(c.ctx+116),u32(c.ctx+104),u32(c.ctx+108),(unsigned long long)u64(c.ctx+160),(unsigned long long)u64(c.ctx+176),u32(c.ctx+100),u32(c.ctx+336));
     for(i=0;i<config_size;++i)printf("%02x",((const unsigned char*)(uintptr_t)u64(c.ctx+88))[i]);puts("\"}");
     out=fopen(argv[2],"wb");CHECK(out);{uint32_t header[]={0x31415048,config_size,count,0};CHECK(fwrite(header,16,1,out)==1 && fwrite((const void*)(uintptr_t)u64(c.ctx+88),config_size,1,out)==1);}
     memset(&packet,0xa7,sizeof(packet));

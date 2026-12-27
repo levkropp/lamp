@@ -1,4 +1,5 @@
-// --video-play INPUT | --video-check INPUT | --video-decode INPUT NEW.nv12,
+// --video-play INPUT | --video-check INPUT | --video-decode INPUT NEW.nv12
+// (P010 for ten bits; pictures are exported as stored, without rotation),
 // matching the Windows commands: one input, a new output, exit status 0/1/2.
 // Playback also plays the file's audio. Included by cli.s.
 .text
@@ -80,25 +81,40 @@ cv_done:
     bl _close
     mov w25, #1
     cbnz w0, cv_close_bad
-2:  sub sp, sp, #64
-    add x0, sp, #48
+2:  sub sp, sp, #96
+    add x0, sp, #80
     bl _lamp_video_size
-    ldp w9, w10, [sp, #48]
-    ldp w11, w12, [sp, #56]
-    stp x9, x10, [sp, #8]
-    stp x11, x12, [sp, #24]
-    ADR x9, _lamp_video_outputs
-    ldr x9, [x9]
-    str x9, [sp, #40]
+    ldp w9, w10, [sp, #80]
+    ldp w11, w12, [sp, #88]
+    stp x9, x10, [sp, #24]
+    stp x11, x12, [sp, #40]
+    ADR x9, _lamp_video_rotation
+    ldr w9, [x9]
+    ADR x10, _lamp_video_outputs
+    ldr x10, [x10]
+    stp x9, x10, [sp, #56]
     bl _lamp_video_hardware
     ADR x9, cv_hardware
     ADR x10, cv_software
     cmp w0, #0
-    csel x9, x9, x10, ne
-    str x9, [sp]
+    csel x10, x9, x10, ne
+    ADR x9, cv_h264
+    ADR x11, cv_hevc
+    ADR x12, _lamp_video_codec
+    ldr w12, [x12]
+    cmp w12, #2
+    csel x9, x11, x9, eq
+    stp x9, x10, [sp]
+    ADR x9, cv_nv12
+    ADR x10, cv_p010
+    ADR x11, _lamp_video_depth
+    ldr w11, [x11]
+    cmp w11, #8
+    csel x9, x9, x10, eq
+    str x9, [sp, #16]
     ADR x0, cv_format
     bl _printf
-    add sp, sp, #64
+    add sp, sp, #96
     mov w19, #0
     b cv_finish
 cv_open_bad:
@@ -179,9 +195,13 @@ video_check_opt: .asciz "--video-check"
 video_decode_opt: .asciz "--video-decode"
 cv_hardware: .asciz "hardware"
 cv_software: .asciz "software"
-cv_format: .asciz "video=h264 backend=videotoolbox decoder=%s format=nv12 width=%u height=%u coded_width=%u coded_height=%u frames=%llu\n"
-cv_input_message: .asciz "Unsupported, malformed or inaccessible H.264 video (MP4/MOV, Matroska or Annex B)."
-cv_decoder_message: .asciz "VideoToolbox could not decode this H.264 video."
+cv_h264: .asciz "h264"
+cv_hevc: .asciz "hevc"
+cv_nv12: .asciz "nv12"
+cv_p010: .asciz "p010"
+cv_format: .asciz "video=%s backend=videotoolbox decoder=%s format=%s width=%u height=%u coded_width=%u coded_height=%u rotation=%u frames=%llu\n"
+cv_input_message: .asciz "Unsupported, malformed or inaccessible H.264 or HEVC video (MP4/MOV, Matroska or H.264 Annex B)."
+cv_decoder_message: .asciz "VideoToolbox could not decode this video."
 cv_window_message: .asciz "No window can be opened in this session."
 cv_output_message: .asciz "Cannot create or write video output; existing files are preserved."
 cv_cancel_message: .asciz "Video operation cancelled."

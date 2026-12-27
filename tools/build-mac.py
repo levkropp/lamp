@@ -17,7 +17,7 @@ def stack(name):
     """Shared functions that run beside the audio decoder use another stack."""
     if name == 'audio_clock_read':
         return ', _lamp_clock_stack_top'
-    return ', _lamp_video_stack_top' if name.startswith(('video_', 'h264_')) else ''
+    return ', _lamp_video_stack_top' if name.startswith(('video_', 'h264_', 'hevc_')) else ''
 
 
 FRAMEWORKS = [x for name in ('AudioToolbox', 'CoreFoundation', 'CoreMedia', 'CoreVideo', 'VideoToolbox')
@@ -58,7 +58,7 @@ def translate(path, target, text=None):
 def layouts(target):
     """Shared context layouts for native code: the .equ lines, without x86 macros."""
     text = []
-    for name in ('h264', 'video_mp4', 'video_sync', 'audio_clock'):
+    for name in ('h264', 'hevc', 'video_mp4', 'video_sync', 'audio_clock'):
         for line in (ROOT/'src'/(name+'.inc')).read_text().splitlines():
             if line.startswith('.equ '):
                 text.append(line.split('#')[0].rstrip())
