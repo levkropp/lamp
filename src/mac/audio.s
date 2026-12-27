@@ -71,7 +71,21 @@ FN _lamp_play
 // so callers may safely pass paths borrowed from the current session.
 FN _lamp_play_list
     ENTER
+    mov w23, #-1
+    mov w24, #0
+    b play_list
+
+// Already expanded paths, count, start milliseconds, initial index (-1 first).
+// The caller retains its list; this session still owns a separate copy. The
+// first playable file sets the rate before a saved later entry is opened.
+FN _lamp_play_prepared
+    ENTER
+    mov w23, w3
+    mov w24, #1
+play_list:
     mov x22, x2
+    ADR x9, _lamp_resumed
+    str wzr, [x9]
     ADR x9, _lamp_error
     str wzr, [x9]
     ADR x9, _lamp_decode_error
@@ -80,6 +94,8 @@ FN _lamp_play_list
     mov x21, x0
     cbz x21, audio_fail
     bl _lamp_stop
+    mov x19, x21
+    cbnz w24, play_paths_ready
     mov x0, x21
     ldr w1, [x21, #-16]
     bl _lamp_prepare_paths
@@ -87,6 +103,7 @@ FN _lamp_play_list
     mov x0, x21
     bl _lamp_free_paths
     cbz x19, audio_fail
+play_paths_ready:
     ADR x9, _lamp_paths
     str x19, [x9]
     ldr w20, [x19, #-16]
@@ -104,9 +121,31 @@ FN _lamp_play_list
     mov x0, x19
     mov w1, w20
     bl _queue_begin
-    cbnz w0, 3f
+    cbz w0, play_decode_fail
+    tbnz w23, #31, 3f
+    ADR x9, _queue_index
+    ldr w9, [x9]
+    cmp w23, w9
+    b.eq 1f
+    mov w0, w23
+    bl _queue_goto
+    cbz w0, play_decode_fail
+    ADR x9, _queue_index
+    ldr w9, [x9]
+    cmp w23, w9
+    csel x22, x22, xzr, eq // a skipped saved file cannot offset its successor
+1:  cset w10, eq
+    ADR x9, _lamp_resumed
+    str w10, [x9]
+    ADR x9, _lamp_resumed_ms
+    str x22, [x9]
+    b 3f
+play_decode_fail:
     ADR x9, decode_error
     ldr w10, [x9]
+    cmp w10, #0
+    mov w11, #1
+    csel w10, w10, w11, ne
     ADR x9, _lamp_decode_error
     str w10, [x9]
     b audio_fail
@@ -478,6 +517,55 @@ FN _lamp_toggle_repeat
     LEAVE
     ret
 
+// Atomic heard-file/time snapshot for opt-in resume. Paths remain owned by the
+// session until stop; callers retain their own path list across that stop.
+FN _lamp_snapshot
+    ENTER
+    mov x19, x0
+    mov w20, #-1
+    ADR x0, mutex
+    bl _pthread_mutex_lock
+    ADR x9, _lamp_state
+    ldr w9, [x9]
+    sub w9, w9, #1
+    cmp w9, #1
+    b.hi 1f
+    bl update_heard
+    ADR x9, _lamp_index
+    ldr w20, [x9]
+    tbnz w20, #31, 1f
+    ADR x9, _lamp_position
+    ldr x0, [x9]
+    ADR x9, _lamp_rate
+    ldr w1, [x9]
+    bl _lamp_frames_to_ms
+    str x0, [x19]
+1:  ADR x0, mutex
+    bl _pthread_mutex_unlock
+    mov w0, w20
+    LEAVE
+    ret
+
+// floor(frames * 1000 / rate), saturating without an overflowing product.
+FN _lamp_frames_to_ms
+    cbz w1, 2f
+    mov w1, w1
+    udiv x2, x0, x1
+    msub x3, x2, x1, x0
+    mov x4, #1000
+    mul x3, x3, x4
+    udiv x3, x3, x1
+    umulh x5, x2, x4
+    cbnz x5, 1f
+    mul x0, x2, x4
+    adds x0, x0, x3
+    b.cs 1f
+    ret
+1:  mov x0, #-1
+    ret
+2:  mov x0, #0
+    ret
+
 FN _lamp_tick
     ENTER 32
     ADR x9, _lamp_state
@@ -593,12 +681,15 @@ buffers: .quad 0, 0, 0
 entry_frames: .quad 0
 heard_output: .quad 0
 .globl _lamp_paths, _lamp_count, _lamp_index, _lamp_frames, _lamp_rate, _lamp_decode_error
+.globl _lamp_resumed, _lamp_resumed_ms // requested initial entry opened, and its start
 _lamp_paths: .quad 0
 _lamp_frames: .quad 0
+_lamp_resumed_ms: .quad 0
 _lamp_count: .long 0
 _lamp_index: .long -1
 _lamp_rate: .long 0
 _lamp_decode_error: .long 0
+_lamp_resumed: .long 0
 .globl _lamp_position, _lamp_state, _lamp_eof, _lamp_volume, _lamp_error
 _lamp_position: .quad 0
 _lamp_state: .long 0

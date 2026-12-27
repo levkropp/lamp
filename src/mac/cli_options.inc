@@ -41,7 +41,15 @@ cli_parse:
     mov w10, #1
     str w10, [x9]
     b 1b
-5:  cmp x21, x19
+5:  mov x0, x22
+    ADR x1, resume_opt
+    bl _strcmp
+    cbnz w0, 12f
+    ADR x9, cli_resume
+    mov w10, #1
+    str w10, [x9]
+    b 1b
+12: cmp x21, x19
     b.hs 9f
     ldr x23, [x20, x21, lsl #3]
     add x21, x21, #1
@@ -85,6 +93,9 @@ cli_parse:
     ldr w10, [x9]
     cbz w10, 10f
     ADR x9, _queue_repeat
+    ldr w9, [x9]
+    cbnz w9, 9f
+    ADR x9, cli_resume
     ldr w9, [x9]
     cbnz w9, 9f
     cmp w10, #3
@@ -141,6 +152,7 @@ FN cli_skipped
 
 .section __TEXT,__cstring,cstring_literals
 repeat_opt: .asciz "--repeat"
+resume_opt: .asciz "--resume"
 start_opt: .asciz "--start"
 rate_opt: .asciz "--rate"
 track_opt: .asciz "--track"

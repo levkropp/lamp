@@ -1,6 +1,6 @@
 # Playing several files
 
-The shared queue/playlist, explicit rate, start-position, track and keyboard navigation policies also apply to the native Mac CLI. Resume, per-entry tag announcements and the additional graphical queue controls below remain Windows/Linux features. See [Mac coverage](macos.md).
+The shared queue/playlist, explicit rate, start-position, track, keyboard navigation and resume policies also apply to the native Mac CLI. Per-entry tag announcements and the additional graphical queue controls below remain Windows/Linux features. See [Mac coverage](macos.md).
 
 `lamp-cli` accepts several files and plays, checks or exports them as one gapless stream:
 
@@ -62,7 +62,7 @@ During console playback (Linux, Windows and macOS):
 - Q or Ctrl+C keeps the list's key, the file being heard and the position in it. The key is the absolute path of the list's first file (after playlist expansion).
 - The next `--resume` run of the same list starts there, printing `Resuming at H:MM:SS.mmm`, in whichever of the list's files was heard.
 - Playing to the end forgets the list. `--start` wins over a kept position (and Q still keeps the new one).
-- The state is a UTF-8 text file of `milliseconds<TAB>key<TAB>heard file` lines, newest first, at most 256 (`src/resume.s`). It lives at `$XDG_STATE_HOME/lamp/resume` or `~/.local/state/lamp/resume` on Linux, and at `%LOCALAPPDATA%\LAMP\resume.txt` on Windows. Other lists' lines stay and malformed lines are dropped.
+- The state is a UTF-8 text file of `milliseconds<TAB>key<TAB>heard file` lines, newest first, at most 256 (`src/resume.s`). It lives at `$XDG_STATE_HOME/lamp/resume` or `~/.local/state/lamp/resume` on Linux, at `~/Library/Application Support/LAMP/resume` on macOS, and at `%LOCALAPPDATA%\LAMP\resume.txt` on Windows. Other lists' lines stay and malformed lines are dropped.
 - It is rewritten through a temporary file and a rename, so an interrupted write leaves the old file. Failures to read or write it are silent.
 
 The queue notes where each file starts in its output, to the frame, so a key acts on the file being heard rather than on one the decoder already reads ahead. A key stops the stream with a command; the CLI then reopens the queue at the target (`queue_navigate`, `queue_goto`) and starts a new stream, as the Windows player restarts for its seeks. Natural transitions stay gapless; a key's transition is a new stream. Seeks keep the session rate. In a resampled file the decoder seeks a filter half-width before the target and the resampler restarts there, so the output from the target on equals continuous decoding. `--rate` sets the session rate for every file, the first included (see [device notes](devices.md#rates-and-channels)).

@@ -1,0 +1,153 @@
+{
+  "result": "passed",
+  "platform": "macOS-26.4.1-arm64-arm-64bit-Mach-O",
+  "backend": {
+    "result": "passed",
+    "scope": "real Core Audio next/previous, restart threshold, repeat wrap and late toggle, exact resampled relative/chapter seeks, pause retention and navigation EOF"
+  },
+  "terminal": [
+    {
+      "test": "next-previous",
+      "result": "exact submitted PCM",
+      "frames": 6144,
+      "terminal_restored": true
+    },
+    {
+      "test": "previous-restart",
+      "result": "exact submitted PCM",
+      "frames": 6144,
+      "terminal_restored": true
+    },
+    {
+      "test": "seek-right",
+      "result": "exact submitted PCM",
+      "frames": 6144,
+      "terminal_restored": true
+    },
+    {
+      "test": "seek-left",
+      "result": "exact submitted PCM",
+      "frames": 6144,
+      "terminal_restored": true
+    },
+    {
+      "test": "seek-up",
+      "result": "exact submitted PCM",
+      "frames": 2400,
+      "terminal_restored": true
+    },
+    {
+      "test": "seek-down",
+      "result": "exact submitted PCM",
+      "frames": 6144,
+      "terminal_restored": true
+    },
+    {
+      "test": "home",
+      "result": "exact submitted PCM",
+      "frames": 6144,
+      "terminal_restored": true
+    },
+    {
+      "test": "chapters",
+      "result": "exact submitted PCM",
+      "frames": 6144,
+      "terminal_restored": true
+    },
+    {
+      "test": "next-at-end",
+      "result": "exact submitted PCM",
+      "frames": 0,
+      "terminal_restored": true
+    },
+    {
+      "test": "late-repeat",
+      "result": "exact submitted PCM",
+      "frames": 19200,
+      "terminal_restored": true
+    }
+  ],
+  "resume": [
+    {
+      "test": "resume-first",
+      "result": "exact submitted PCM",
+      "frames": 65536,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-again",
+      "result": "exact submitted PCM",
+      "frames": 65536,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-relative-sigint",
+      "result": "exact submitted PCM",
+      "frames": 36864,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-list",
+      "result": "exact submitted PCM",
+      "frames": 53248,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-playlist",
+      "result": "exact submitted PCM",
+      "frames": 65536,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-start-wins",
+      "result": "exact submitted PCM",
+      "frames": 8192,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-missing",
+      "result": "exact submitted PCM",
+      "frames": 6144,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-finished",
+      "result": "exact submitted PCM",
+      "frames": 2400,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-forgets",
+      "result": "exact submitted PCM",
+      "frames": 1920,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-bounded",
+      "result": "exact submitted PCM",
+      "frames": 8192,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-fifo",
+      "result": "exact submitted PCM",
+      "frames": 6144,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-oversized",
+      "result": "exact submitted PCM",
+      "frames": 8192,
+      "terminal_restored": true
+    },
+    {
+      "test": "resume-off",
+      "result": "exact submitted PCM",
+      "frames": 8192,
+      "terminal_restored": true
+    }
+  ],
+  "binary_sha256": "e4f4b9b8432a59f4c5de3faee1cfcfb7f166b1af1008bce87cf896df1bcf727f",
+  "library_sha256": "8a6f9d70c294d29c01aaf1516937030bdce576478a71c41835b1a09b44af0a46",
+  "scope": "Real default Core Audio and pseudo-terminal keys. Observer compares submitted float PCM; it does not measure physical output or transition latency."
+}

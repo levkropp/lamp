@@ -219,6 +219,27 @@ FN _lamp_queue_navigate
     LEAVE
     ret
 
+// text, end, key, *milliseconds, *heard length -> borrowed heard path, or NULL.
+FN _lamp_resume_find
+    ENTER
+    mov x19, x3
+    mov x20, x4
+    mov x4, x2
+    mov x2, x1
+    mov x3, x0
+    ADR x9, _lamp_stack_top
+    ldr x28, [x9]
+    sub x28, x28, #32
+    XCALL resume_find
+    cbz w8, 1f
+    str x2, [x19]
+    str w5, [x20]
+    mov x0, x4
+    b 2f
+1:  mov x0, #0
+2:  LEAVE
+    ret
+
 .data
 .p2align 3
 .globl _lamp_stack_top, _lamp_video_stack_top, _lamp_clock_stack_top

@@ -162,17 +162,25 @@ cli_play:
     ADR x9, _queue_skipped
     ADR x10, cli_skipped
     str x10, [x9]
+    ADR x9, cli_resume
+    ldr w9, [x9]
+    cbnz w9, 8f
     mov x0, x20
     mov w1, w19
     ADR x9, cli_start_ms
     ldr x2, [x9]
     bl _lamp_play_list
-    cbnz w0, 7f
+    b 9f
+8:  mov x0, x20
+    mov w1, w19
+    bl cli_play_resumed
+9:  cbnz w0, 7f
     ADR x9, _lamp_decode_error
     ldr w9, [x9]
     cbnz w9, cli_decoder_bad
     b cli_bad
 7:
+    bl cli_print_resumed
     ADR x0, playing_message
     bl _puts
     bl terminal_enter
@@ -221,10 +229,11 @@ cli_play:
     cbz w9, 6f
     mov w19, #2
 6:
+    mov w0, #0
     b 5f
 3:  mov w19, #0
-5:  bl terminal_leave
-    bl _lamp_stop
+    mov w0, #1
+5:  bl cli_stop_resumed
     mov w0, w19
 cli_return:
     LEAVE
@@ -287,6 +296,7 @@ cli_interrupt:
 .include "cli_metadata.inc"
 .include "cli_options.inc"
 .include "cli_controls.inc"
+.include "cli_resume.inc"
 
 .section __TEXT,__cstring,cstring_literals
 check_opt: .asciz "--check"
@@ -295,7 +305,7 @@ version_opt: .asciz "--version"
 tags_opt: .asciz "--tags"
 chapters_opt: .asciz "--chapters"
 cover_opt: .asciz "--cover"
-usage: .asciz "LAMP macOS ARM64\nUsage: lamp-cli [--repeat] [--start TIME] [--rate HZ] [--track N] FILE [MORE...]\n       lamp-cli --check [--start TIME] [--rate HZ] [--track N] FILE [MORE...]\n       lamp-cli --decode [--start TIME] [--rate HZ] [--track N] FILE [MORE...] NEW.f32\n       lamp-cli --tags FILE\n       lamp-cli --chapters FILE\n       lamp-cli --cover FILE NEW-IMAGE"
+usage: .asciz "LAMP macOS ARM64\nUsage: lamp-cli [--repeat] [--resume] [--start TIME] [--rate HZ] [--track N] FILE [MORE...]\n       lamp-cli --check [--start TIME] [--rate HZ] [--track N] FILE [MORE...]\n       lamp-cli --decode [--start TIME] [--rate HZ] [--track N] FILE [MORE...] NEW.f32\n       lamp-cli --tags FILE\n       lamp-cli --chapters FILE\n       lamp-cli --cover FILE NEW-IMAGE"
 playing_message: .asciz "LAMP: Core Audio playback. Space pauses/resumes; N/P next/previous; arrows seek; [/] chapters; R repeat; Q or Ctrl+C stops."
 bad_message: .asciz "LAMP: cannot open, decode or write this file."
 decode_message: .asciz "Unsupported, malformed, or inaccessible audio file. See docs/compatibility.md for codec and container limits."
