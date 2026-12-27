@@ -7,6 +7,9 @@
 
 .equ AHEAD, 6 // decoded pictures kept ready
 .equ LATE_NS, 20000000
+.equ SLICE_NS, 6000000 // a sliced seek's work between window events
+.equ SEEK_FIND, 1
+.equ SEEK_FILL, 2
 .equ MOVIE_CLOSED, 0
 .equ MOVIE_PLAYING, 1
 .equ MOVIE_PAUSED, 2
@@ -90,6 +93,9 @@ FN _lamp_movie_close
     GET w9, _lamp_movie_state
     cbz w9, 1f
     bl drain
+    bl drop_passed
+    PUT wzr, _lamp_movie_seeking
+    PUT wzr, target_queued
     bl _lamp_stop
 1:  bl _lamp_video_close
     ADR x19, _lamp_movie_picture
@@ -154,7 +160,7 @@ nominal_time:
     ret
 
 // Decode ahead: at most x0 pictures, within the queue's target. A stream error
-// ends the video after the pictures already decoded.
+// ends the video after the pictures already decoded. -> 2 at the deadline, else 0
 fill:
     ENTER 32
     mov x19, x0
@@ -169,6 +175,8 @@ fill:
     bl _lamp_video_next
     cmp w0, #1
     b.eq 2f
+    cmp w0, #2
+    b.eq 8f
     mov w9, #1
     PUT w9, video_ended
     PUT w0, _lamp_movie_error
@@ -206,7 +214,8 @@ fill:
     mov x0, x23 // refused: ownership stays here
     bl _CVPixelBufferRelease
     b 1b
-9:  LEAVE
+9:  mov w0, #0
+8:  LEAVE
     ret
 
 // *{epoch, ns, state, 0} in the scheduler's terms. Media time never steps back
@@ -268,6 +277,10 @@ host_now:
 // Lets a window sleep between pictures instead of polling every refresh.
 FN _lamp_movie_wait
     ENTER
+    GET w9, _lamp_movie_seeking
+    mov x0, #0x4240
+    movk x0, #0xf, lsl #16
+    cbnz w9, 9f
     ADR x9, scheduler
     ldr w10, [x9, #VS_COUNT]
     GET x11, _lamp_movie_end
@@ -283,7 +296,7 @@ FN _lamp_movie_wait
     mul x9, x9, x10
     cmp x0, x9
     csel x0, x0, x9, lt
-    LEAVE
+9:  LEAVE
     ret
 
 // Advance to the current time -> 1 when _lamp_movie_picture changed. Call once
@@ -291,7 +304,13 @@ FN _lamp_movie_wait
 FN _lamp_movie_tick
     ENTER 32
     mov w23, #0
-    GET w9, _lamp_movie_state
+    GET w9, _lamp_movie_seeking
+    cbz w9, 2f
+    mov w0, #1
+    bl seek_work
+    mov w23, w0
+    b 9f
+2:  GET w9, _lamp_movie_state
     cmp w9, #MOVIE_PLAYING
     b.ne 9f
     GET w9, movie_audio
@@ -382,10 +401,16 @@ show:
     LEAVE
     ret
 
-// Play, pause, or replay after the end.
+// Play, pause, or replay after the end. During a seek, choose what follows it.
 FN _lamp_movie_toggle
     ENTER 32
+    GET w9, _lamp_movie_seeking
+    cbz w9, 6f
     GET w9, _lamp_movie_state
+    eor w9, w9, #(MOVIE_PLAYING ^ MOVIE_PAUSED)
+    PUT w9, _lamp_movie_state
+    b 9f
+6:  GET w9, _lamp_movie_state
     cmp w9, #MOVIE_PLAYING
     b.eq 3f
     cmp w9, #MOVIE_PAUSED
@@ -447,29 +472,68 @@ seek_audio:
     ret
 
 // Move to x0 ns exactly, showing the picture at that time, and keep playing or
-// paused. Past the end becomes the end.
+// paused. Past the end becomes the end. Returns when it is done.
 FN _lamp_movie_seek
-    ENTER 80
-    mov x19, x0
-    GET w20, _lamp_movie_state
-    cbz w20, 9f
+    ENTER
+    bl seek_begin
+    bl seek_complete
+    LEAVE
+    ret
+
+// The same without blocking: _lamp_movie_tick does the work in short slices and
+// _lamp_movie_wait paces them. Time and state are the requested ones at once; the
+// old picture stays until the new one is ready. A request during a seek runs
+// after it, and only the latest: dragging a timeline keeps showing pictures.
+FN _lamp_movie_seek_soon
+    ENTER
+    GET w9, _lamp_movie_seeking
+    cbnz w9, 1f
+    bl seek_begin
+    b 9f
+1:  bl clamp_target
+    PUT x0, queued_target
+    PUT x0, _lamp_movie_time
+    mov w9, #1
+    PUT w9, target_queued
+9:  LEAVE
+    ret
+
+// x0 ns -> within the movie, whose end covers both streams
+clamp_target:
     GET x9, _lamp_movie_end
     GET x10, _lamp_video_end
     cmp x9, x10
     csel x9, x9, x10, gt
     PUT x9, _lamp_movie_end
-    cmp x19, x9
-    csel x19, x19, x9, lt
-    cmp x19, #0
-    csel x19, x19, xzr, gt
+    cmp x0, x9
+    csel x0, x0, x9, lt
+    cmp x0, #0
+    csel x0, x0, xzr, gt
+    ret
+
+// Silence the audio and restart the video toward x0 ns. The state becomes
+// playing or paused, whichever the finished seek shall resume.
+seek_begin:
+    ENTER
+    GET w20, _lamp_movie_state
+    cbz w20, 9f
+    bl clamp_target
+    mov x19, x0
     cmp w20, #MOVIE_PLAYING
-    b.ne 1f
-    GET w9, movie_audio
-    cbz w9, 1f
-    bl _lamp_pause
-1:  mov w9, #MOVIE_PAUSED
+    b.eq 1f
+    mov w9, #MOVIE_PAUSED
     PUT w9, _lamp_movie_state
+    b 2f
+1:  GET w9, _lamp_movie_seeking
+    cbnz w9, 2f // already silent
+    GET w9, movie_audio
+    cbz w9, 2f
+    bl _lamp_pause
+2:  mov w9, #SEEK_FIND
+    PUT w9, _lamp_movie_seeking
+    PUT wzr, target_queued
     bl drain
+    bl drop_passed
     ADR x9, movie_epoch
     ldr x1, [x9]
     add x1, x1, #1
@@ -478,43 +542,108 @@ FN _lamp_movie_seek
     mov x2, x19
     bl _video_sync_epoch
     PUT x19, _lamp_movie_time
+    PUT x19, seek_target
     PUT wzr, video_ended
     PUT wzr, _lamp_movie_error
     PUT xzr, picture_index
     mov x0, x19
     bl _lamp_video_seek
-    cbz w0, seek_failed
+    cbnz w0, 9f
+    PUT wzr, _lamp_movie_seeking
+    mov w9, #MOVIE_FAILED
+    PUT w9, _lamp_movie_state
+9:  LEAVE
+    ret
+
+// Finish every requested seek now.
+seek_complete:
+    ENTER
+1:  GET w9, _lamp_movie_seeking
+    cbz w9, 9f
+    mov w0, #0
+    bl seek_work
+    b 1b
+9:  LEAVE
+    ret
+
+// Continue the seek, for one slice of time (w0=1) or to its end (0): find the
+// picture, decode ahead, then restore the audio. -> 1 when the picture changed
+seek_work:
+    ENTER
+    GET x23, _lamp_movie_presented
+    cbz w0, 1f
+    bl host_now
+    mov x9, #(SLICE_NS & 0xffff)
+    movk x9, #(SLICE_NS >> 16), lsl #16
+    add x0, x0, x9
+    PUT x0, _lamp_video_deadline
+1:  GET w9, _lamp_movie_seeking
+    cmp w9, #SEEK_FIND
+    b.ne 2f
+    // The scheduler still seeks this target while a later one is displayed.
+    GET x0, seek_target
+    bl show_next
+    cmp w0, #2
+    b.eq 9f
+    mov w9, #SEEK_FILL
+    PUT w9, _lamp_movie_seeking
+    GET w9, target_queued // its pictures ahead would be thrown away
+    cbnz w9, 3f
+2:  mov x0, #AHEAD
+    bl fill
+    cmp w0, #2
+    b.eq 9f
+3:  PUT xzr, _lamp_video_deadline
+    GET w9, target_queued
+    cbz w9, 4f
+    GET x0, queued_target
+    bl seek_begin
+    b 9f
+4:  PUT wzr, _lamp_movie_seeking
     // An audio track that had ended plays again from the new position.
     GET w9, audio_done
     GET w10, movie_audio
     orr w9, w9, w10
     PUT w9, movie_audio
     PUT wzr, audio_done
-    cbz w9, 2f
-    mov x0, x19
+    cbz w9, 5f
+    GET x0, _lamp_movie_time
     bl seek_audio
-2:  bl show_next
-    cmp w20, #MOVIE_PLAYING
+5:  GET w9, _lamp_movie_state
+    cmp w9, #MOVIE_PLAYING
     b.ne 9f
-    bl _lamp_movie_toggle
-    b 9f
-seek_failed:
-    mov w9, #MOVIE_FAILED
+    mov w9, #MOVIE_PAUSED
     PUT w9, _lamp_movie_state
-9:  LEAVE
+    bl _lamp_movie_toggle
+9:  PUT xzr, _lamp_video_deadline
+    GET x9, _lamp_movie_presented // however it was shown
+    cmp x9, x23
+    cset w0, ne
+    LEAVE
     ret
 
-// Present the next picture at or after the target, whatever its time; pictures
+drop_passed:
+    ENTER
+    ADR x9, passed_picture
+    ldr x0, [x9]
+    str xzr, [x9]
+    bl _CVPixelBufferRelease
+    LEAVE
+    ret
+
+// Present the next picture at or after time x0, whatever its own; pictures
 // that end before it are only decoded, except that the last picture of all
-// stays visible under a longer audio track. -> 1 shown
+// stays visible under a longer audio track. -> 1 shown, 0 nothing left, or 2
+// at the deadline: call again
 show_next:
     ENTER 80
-    mov x20, #0 // newest passed picture, still owned
+    mov x21, x0
 1:  mov x0, #1
     bl fill
+    cmp w0, #2
+    b.eq 9f
     GET x9, movie_epoch
-    GET x10, _lamp_movie_time
-    stp x9, x10, [sp]
+    stp x9, x21, [sp]
     mov w9, #VS_STEP
     stp w9, wzr, [sp, #16]
     ADR x0, scheduler
@@ -529,23 +658,22 @@ show_next:
     b.ne 4f
     GET w9, video_ended
     cbz w9, 1b
-4:  cbz x20, 5f
-    mov x0, x20
+4:  ADR x9, passed_picture
+    ldr x0, [x9]
+    str xzr, [x9]
+    cbz x0, 5f
     bl show
 5:  mov w0, #0
     b 9f
-2:  mov x0, x20
-    bl _CVPixelBufferRelease
-    ldr x20, [sp, #40]
+2:  bl drop_passed
+    ldr x9, [sp, #40]
+    PUT x9, passed_picture
     b 1b
-3:  mov x0, x20
-    bl _CVPixelBufferRelease
+3:  bl drop_passed
     ldr x0, [sp, #40]
     ldr x19, [sp, #24]
     bl show
     PUT x19, picture_time
-    mov x0, #AHEAD
-    bl fill
     mov w0, #1
 9:  LEAVE
     ret
@@ -554,6 +682,7 @@ show_next:
 // audio follows on resume. -> 1 shown, 0 at the end
 FN _lamp_movie_step
     ENTER
+    bl seek_complete
     GET w9, _lamp_movie_state
     cmp w9, #MOVIE_PLAYING
     b.ne 1f
@@ -562,8 +691,11 @@ FN _lamp_movie_step
 1:  mov w0, #0
     cmp w9, #MOVIE_PAUSED
     b.ne 9f
+    GET x0, _lamp_movie_time
     bl show_next
     cbz w0, 9f
+    mov x0, #AHEAD
+    bl fill
     GET x9, picture_time
     GET x10, _lamp_movie_time
     cmp x9, x10
@@ -578,7 +710,7 @@ FN _lamp_movie_step
 .data
 .p2align 3
 .globl _lamp_movie_picture, _lamp_movie_time, _lamp_movie_end, _lamp_movie_state
-.globl _lamp_movie_presented, _lamp_movie_dropped, _lamp_movie_error
+.globl _lamp_movie_presented, _lamp_movie_dropped, _lamp_movie_error, _lamp_movie_seeking
 _lamp_movie_picture: .quad 0 // owned until the next change
 _lamp_movie_time: .quad 0
 _lamp_movie_end: .quad 0
@@ -588,10 +720,15 @@ movie_epoch: .quad 0
 host_base: .quad 0
 host_anchor: .quad 0
 picture_time: .quad 0
+passed_picture: .quad 0 // newest one before a seek's target, owned
+seek_target: .quad 0
+queued_target: .quad 0
 picture_index: .quad 0
 period: .quad 0, 0, 1 // whole ns, remainder, divisor
 _lamp_movie_state: .long 0
 _lamp_movie_error: .long 0
+_lamp_movie_seeking: .long 0 // 0, SEEK_FIND or SEEK_FILL
+target_queued: .long 0
 movie_audio: .long 0
 audio_done: .long 0
 audio_moved: .long 0

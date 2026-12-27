@@ -533,10 +533,12 @@ on_timer:
 1:  bl _lamp_movie_tick
     cbz w0, 2f
     bl display
-2:  GET w9, _lamp_movie_state
+2:  GET w9, _lamp_movie_seeking
+    cbnz w9, 4f // paused or not
+    GET w9, _lamp_movie_state
     cmp w9, #1
     b.ne 3f
-    bl _lamp_movie_wait
+4:  bl _lamp_movie_wait
     bl wake_in
     b 9f
 3:  bl allow_sleep // paused or finished: nothing to do until a key
@@ -726,7 +728,7 @@ key_right:
     mul x9, x9, x10
     GET x0, _lamp_movie_time
     add x0, x0, x9
-1:  bl _lamp_movie_seek
+1:  bl _lamp_movie_seek_soon
     bl _lamp_movie_changed
     b 9f
 key_up:

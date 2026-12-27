@@ -387,7 +387,14 @@ def compile_c(output, sources, objects=(), defines=(), includes=(), fp='precise'
                         '__attribute__((constructor)) static void init(void) {\n'
                         '    if (!lamp_init()) __builtin_trap();\n}\n')
         sources.append(init)
-    run([tool, *flags, '-o', output, *sources, *objects, *libraries, '-lm'])
+    if not MACOS:
+        run([tool, *flags, '-o', output, *sources, *objects, *libraries, '-lm'])
+        return output
+    # Suites share oracle names and may run together. macOS kills a program whose
+    # file is rewritten, so swap in a finished one.
+    partial = output.with_name(f'{output.name}.{os.getpid()}')
+    run([tool, *flags, '-o', partial, *sources, *objects, *libraries, '-lm'])
+    os.replace(partial, output)
     return output
 
 

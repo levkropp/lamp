@@ -78,6 +78,11 @@ and pictures that end before the target are not shown. Those that no later
 picture refers to are not decoded; the rest are submitted without waiting for each
 one. How long a seek takes depends on the distance from that starting picture.
 
+The window does this work in slices of about 6 ms between its events, with at most
+six pictures in the system decoder, so it stays responsive during a long seek. The
+old picture stays until the new one is ready. When the timeline is dragged faster
+than pictures can be found, the latest request runs next.
+
 ## Verification
 
 ```sh
@@ -107,9 +112,11 @@ through the real default output at volume zero, with an index drawn into every
 picture: AAC, ALAC, MP3 and Opus in MP4/MOV, AAC, Opus, FLAC and AC-3 in
 Matroska, HEVC at 8 and 10 bits, 44.1/48 kHz, VFR, fragments, open GOPs, audio shorter and longer than
 the video, no audio, and Annex B. No picture was dropped
-and all 480 paused seeks showed the picture whose interval contains the target.
+and all 480 blocking and 480 sliced seeks showed the picture whose interval
+contains the target, as did rapid bursts of requests and seeks interrupted by
+pausing, stepping, another seek or closing.
 Pause, stepping, end of file and replay are checked for each. In a run by
-itself, pictures appeared at most 2.4 ms after the audio position reached their
+itself, pictures appeared at most 2.5 ms after the audio position reached their
 time (1.2 ms on average), including the test's own 2 ms polling interval. The
 window test compares the pixels its display layer reports with the scheduled
 picture. Another captures its own window on screen and finds the four colored
@@ -122,15 +129,16 @@ fullscreen layout is checked without entering fullscreen.
 Three five-second files with their encoder's default 250-picture GOP play without a
 drop:
 
-| File | Player CPU | Wakeups/s | Slowest of seven seeks |
-| --- | --- | --- | --- |
-| H.264 1920×1080, 60 fps, MP4 | 4.7% of one core | 68 | 178 ms |
-| H.264 3840×2160, 30 fps, Matroska | 3.7% of one core | 38 | 460 ms |
-| HEVC 10-bit 3840×2160, 30 fps, MP4 | 3.3% of one core | 39 | 411 ms |
+| File | Player CPU | Wakeups/s | Slowest of seven seeks | Longest stall |
+| --- | --- | --- | --- | --- |
+| H.264 1920×1080, 60 fps, MP4 | 2.1% of one core | 69 | 247 ms | 11.0 ms |
+| H.264 3840×2160, 30 fps, Matroska | 1.6% of one core | 38 | 453 ms | 12.6 ms |
+| HEVC 10-bit 3840×2160, 30 fps, MP4 | 2.6% of one core | 39 | 425 ms | 13.8 ms |
 
 That is LAMP's own process, without a window. VideoToolbox also works in a system
 service and the window server composes the picture; their use is not included.
-Seeking blocks the window meanwhile. In the decoding suite, 1,216 seeks return
+The last column is the longest time a seek held the window's thread. In the
+decoding suite, 1,216 seeks return
 pictures identical to continuous decoding.
 
 Lateness is relative to the AudioQueue position. **Physical speaker and display

@@ -178,7 +178,7 @@ def main():
         app_records = [x.result() for x in shell_sessions]
         records = [x.result() for x in playing]
     for r in records:
-        print(f'{r["name"]}: {r["presented"]} shown, {r["dropped"]} dropped, {r["exact_seeks"]} exact seeks', flush=True)
+        print(f'{r["name"]}: {r["presented"]} shown, {r["dropped"]} dropped, {r["exact_seeks"]} exact seeks, {r["sliced_seeks"]} in slices', flush=True)
     compared = sum(x['layer_pictures_compared'] for x in (*windows, *app_records))
     # A locked screen draws no windows. Everything else still runs.
     locked = screen_locked()
@@ -218,7 +218,8 @@ def main():
         r = call(load, target)
         assert r.returncode == 0, r.stderr
         result = dict(name=name, **json.loads(r.stdout))
-        assert result['state'] == 3 and result['dropped'] == 0 and result['leaked'] == 0, result
+        assert result['state'] == 3 and result['dropped'] == 0 and result['leaked'] == 0 and result['wrong_pictures'] == 0, result
+        assert result['longest_stall_ms'] < 34, result   # two refreshes at 60 Hz
         assert result['presented'] == 5*rate, result
         print('load:', json.dumps(result), flush=True)
         return result

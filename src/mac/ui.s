@@ -678,7 +678,7 @@ on_seek:
     ucvtf d1, x9
     fmul d0, d0, d1
     fcvtzu x0, d0
-    bl _lamp_movie_seek
+    bl _lamp_movie_seek_soon
     bl _lamp_movie_changed
     b 2f
 1:  ADR x9, _lamp_frames
@@ -828,7 +828,7 @@ on_key:
     bl _lamp_movie_step
     bl _lamp_movie_changed
     b 10f
-19: bl _lamp_movie_seek
+19: bl _lamp_movie_seek_soon
     bl _lamp_movie_changed
     b 10f
 7:  LOAD s1, volume_step

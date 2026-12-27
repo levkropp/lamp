@@ -14,6 +14,7 @@
 .equ VQ_BUFFER, 16
 .equ VQ_SHOW, 24
 .equ VQ_DURATION, 32
+.equ STREAM_DEPTH, 6 // unfinished streamed pictures under a deadline
 .equ PACKET_PTS, 24
 .equ PACKET_DURATION, 32
 .equ PACKET_EPOCH, 40
@@ -706,7 +707,9 @@ finish_streaming:
     GET x0, session
     cbz x0, 1f
     bl _VTDecompressionSessionWaitForAsynchronousFrames
-1:  ADR x19, stream_failed
+1:  ADR x19, in_flight
+    str wzr, [x19]
+    ADR x19, stream_failed
     ldr w0, [x19]
     str wzr, [x19]
     eor w0, w0, #1
@@ -715,10 +718,15 @@ finish_streaming:
 
 // VideoToolbox output callback. An ordinary submission is synchronous, so this
 // completes before the submit call returns. Streamed pictures have no output;
-// for them it may run on another thread and only records a failure.
+// for them (x1 = 1) it may run on another thread, and only counts down and
+// records a failure.
 decoded_callback:
     ENTER
-    cbz w2, 2f
+    cbz x1, 3f
+    ADR x9, in_flight
+    mov w10, #-1
+    ldaddal w10, w10, [x9]
+3:  cbz w2, 2f
     mov w9, #1
     PUT w9, stream_failed
     b 1f
@@ -834,7 +842,12 @@ submit_block:
     mov w9, #3 // asynchronous, without output
     cmp w27, #0
     csel w2, wzr, w9, eq
-    mov x3, #0
+    mov w3, w27
+    cbz w27, 1f
+    ADR x9, in_flight
+    mov w10, #1
+    ldaddal w10, w10, [x9]
+1:
     add x4, sp, #40
     bl _VTDecompressionSessionDecodeFrame
     cbnz w0, 7f
@@ -861,7 +874,10 @@ submit_block:
 
 // Decode until the next visible picture in display order. The previous one is
 // released. -> 1 (_lamp_video_picture and its times), 0 end, -1 input failure,
-// -2 decoder failure. Failures stick until rewind or close.
+// -2 decoder failure. Failures stick until rewind or close. With a nonzero
+// _lamp_video_deadline (host ns) it may also return 2: call again to continue.
+// It then stops after the picture that passes the deadline, and never waits for
+// streamed pictures.
 FN _lamp_video_next
     ENTER
     GET w0, failure
@@ -879,6 +895,8 @@ next_loop:
     bl due_picture
     mov x23, x0
     cbnz x0, next_take
+    GET w9, pending
+    cbnz w9, next_parsed_ready
     GET w9, at_end
     cbz w9, next_more
     cbnz w22, next_input_bad // every queued picture has its turn before the end
@@ -951,7 +969,15 @@ next_decode:
     cmp w26, #VM_HEVC
     csel w9, w10, w9, eq
     cbz w9, 2f
-1:  mov w0, w25
+1:  GET x9, _lamp_video_deadline
+    cbz x9, 4f
+    GET w9, in_flight
+    mov w10, #STREAM_DEPTH-1
+    cmp w25, #0
+    csel w10, wzr, w10, eq // a wanted picture comes after all of them
+    cmp w9, w10
+    b.gt next_yield // the parsed picture stays pending
+4:  mov w0, w25
     bl submit
     cbz w0, next_decoder_bad
 2:  PUT wzr, pending
@@ -1001,7 +1027,15 @@ next_decode:
     str x12, [x10, #VQ_BUFFER]
     add w22, w22, #1
     str w22, [x21]
-    b next_loop
+    GET x23, _lamp_video_deadline
+    cbz x23, next_loop
+    mov w0, #8 // CLOCK_UPTIME_RAW
+    bl _clock_gettime_nsec_np
+    cmp x0, x23
+    b.lo next_loop
+next_yield:
+    mov w0, #2
+    b next_return
 next_drain:
     cbnz w22, next_pop
     ADR x19, _lamp_video_picture
@@ -1307,7 +1341,7 @@ container_boxes: // ftyp moov mdat free skip wide uuid pdin sidx styp
 .p2align 3
 .globl _lamp_video_picture, _lamp_video_show, _lamp_video_show_duration, _lamp_video_end
 .globl _lamp_video_inputs, _lamp_video_outputs, _lamp_video_cancel, _lamp_video_timed
-.globl _lamp_video_codec, _lamp_video_depth, _lamp_video_rotation
+.globl _lamp_video_codec, _lamp_video_depth, _lamp_video_rotation, _lamp_video_deadline
 _lamp_video_picture: .quad 0
 _lamp_video_show: .quad 0
 _lamp_video_show_duration: .quad 0
@@ -1322,6 +1356,7 @@ session: .quad 0
 decoded: .quad 0
 external_epoch: .quad 0
 skip_until: .quad 0 // 0 outside a seek
+_lamp_video_deadline: .quad 0 // 0: never yield
 last_epoch: .quad 0
 geometry: .long 0, 0, 0, 0, 0, 0, 0, 0 // visible w/h, coded w/h, crop left/top, timing
 last_poc: .long 0
@@ -1332,6 +1367,7 @@ failure: .long 0
 have_order: .long 0
 streaming: .long 0
 stream_failed: .long 0
+in_flight: .long 0 // streamed pictures not finished yet
 have_time: .long 0
 _lamp_video_cancel: .long 0
 _lamp_video_timed: .long 0

@@ -8,127 +8,127 @@
       "suite": "video-sync",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 4.0
+      "seconds": 8.7
     },
     {
       "suite": "audio-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 0.9
+      "seconds": 1.2
     },
     {
       "suite": "mp4-video",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 4.1
+      "seconds": 10.7
     },
     {
       "suite": "mp4-source",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 1.0
+      "seconds": 1.7
     },
     {
       "suite": "hevc",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 2.3
+      "seconds": 6.2
     },
     {
       "suite": "mkv-video",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 2.7
+      "seconds": 5.6
     },
     {
       "suite": "h264-file",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 1.1
+      "seconds": 2.0
     },
     {
       "suite": "h264-reference",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 0.9
+      "seconds": 1.9
     },
     {
       "suite": "h264-profile",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 1.0
+      "seconds": 2.6
     },
     {
       "suite": "h264-b",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 1.1
+      "seconds": 2.5
     },
     {
       "suite": "h264-packet",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 1.1
+      "seconds": 2.9
     },
     {
       "suite": "speex-packet",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 5.2
+      "seconds": 14.0
     },
     {
       "suite": "speex-filters",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 6.6
+      "seconds": 18.0
     },
     {
       "suite": "speex-excitation",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 6.8
+      "seconds": 17.5
     },
     {
       "suite": "speex-nb",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 7.5
+      "seconds": 19.3
     },
     {
       "suite": "speex-wideband",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 14.2
+      "seconds": 19.1
     },
     {
       "suite": "speex-stereo",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 5.5
+      "seconds": 7.1
     },
     {
       "suite": "speex-files",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 8.5
+      "seconds": 10.7
     },
     {
       "suite": "speex-player",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 4.1
+      "seconds": 5.0
     },
     {
       "suite": "speex-flv",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 5.6
+      "seconds": 6.6
     },
     {
       "suite": "speex-matroska",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 8.2
+      "seconds": 9.4
     },
     {
       "suite": "track-cuts",
@@ -146,55 +146,55 @@
       "suite": "vorbis-packet-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 5.8
+      "seconds": 6.0
     },
     {
       "suite": "matroska-preroll",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 10.4
+      "seconds": 11.0
     },
     {
       "suite": "matroska-timing",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 10.0
+      "seconds": 10.7
     },
     {
       "suite": "matroska-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 27.3
+      "seconds": 29.1
     },
     {
       "suite": "flv-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 26.0
+      "seconds": 27.5
     },
     {
       "suite": "flv-gathered",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 7.7
+      "seconds": 8.3
     },
     {
       "suite": "asf-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 45.5
+      "seconds": 49.4
     },
     {
       "suite": "asf-gathered",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 33.5
+      "seconds": 34.5
     },
     {
       "suite": "asf-mpeg-metadata",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 0.4
+      "seconds": 0.3
     },
     {
       "suite": "wavpack-correction",
@@ -206,55 +206,55 @@
       "suite": "asf",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 5.4
+      "seconds": 5.8
     },
     {
       "suite": "asf-extended",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 16.2
+      "seconds": 19.6
     },
     {
       "suite": "asf-spread",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 13.8
+      "seconds": 17.8
     },
     {
       "suite": "flv",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 5.5
+      "seconds": 6.1
     },
     {
       "suite": "matroska",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 4.0
+      "seconds": 4.4
     },
     {
       "suite": "ogg-chain",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 9.3
+      "seconds": 9.8
     },
     {
       "suite": "tracks",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 3.7
+      "seconds": 3.8
     },
     {
       "suite": "wavpack",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 47.0
+      "seconds": 58.2
     },
     {
       "suite": "resample",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 11.3
+      "seconds": 12.1
     },
     {
       "suite": "track-buffer-cancel",
@@ -270,7 +270,7 @@
     }
   ],
   "skipped": [],
-  "library_sha256": "dc1e6c5d96460fcc7e7c87db0b72ad60230d53eef8741bf4c366942d19778937",
-  "cli_sha256": "5638de3384df2ad36e8a3d01181ab181d6889fd2c2e79140d20167a374746069",
+  "library_sha256": "c5da0ed9bf75f5207825c1a457f0c7e6452b02033e1c090a9c5beb0549f15f64",
+  "cli_sha256": "cd6208cb4d665a02369d49874b7a8e43fea85e5de703d1be232c6a69df3e89f8",
   "scope": "Native ARM64 execution of shared components and offline decoding. Each suite keeps its own detailed report."
 }

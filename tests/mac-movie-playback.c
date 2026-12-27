@@ -8,9 +8,9 @@
 #include <time.h>
 #include <unistd.h>
 extern int lamp_init(void),lamp_audio_init(void),lamp_movie_open(const char*),lamp_movie_tick(void),lamp_movie_step(void),lamp_clock(void*);
-extern void lamp_movie_close(void),lamp_movie_toggle(void),lamp_movie_seek(int64_t),lamp_set_volume(float);
+extern void lamp_movie_close(void),lamp_movie_toggle(void),lamp_movie_seek(int64_t),lamp_movie_seek_soon(int64_t),lamp_set_volume(float);
 extern CVPixelBufferRef lamp_movie_picture;extern int64_t lamp_movie_time,lamp_movie_end;
-extern unsigned lamp_movie_state,lamp_state,lamp_error;extern int lamp_movie_error;
+extern unsigned lamp_movie_seeking,lamp_movie_state,lamp_state,lamp_error;extern int lamp_movie_error;
 extern uint64_t lamp_movie_presented,lamp_movie_dropped,lamp_allocated_bytes;
 typedef struct{uint64_t epoch;int64_t ns;uint32_t state,r0;uint64_t frames;uint32_t rate,r1;}Snap;
 static uint64_t now(void){return clock_gettime_nsec_np(CLOCK_UPTIME_RAW);}
@@ -19,6 +19,8 @@ static uint64_t now(void){return clock_gettime_nsec_np(CLOCK_UPTIME_RAW);}
 static int index_of(void){CVPixelBufferRef b=lamp_movie_picture;if(!b)return -1;CVPixelBufferLockBaseAddress(b,1);const unsigned char*p=CVPixelBufferGetBaseAddressOfPlane(b,0);size_t n=CVPixelBufferGetBytesPerRowOfPlane(b,0);int v=0,wide=CVPixelBufferGetPixelFormatType(b)>>24=='x';for(int i=0;i<16;i++)v|=(p[n*8+((i*16+8)<<wide)+wide]>128)<<i;CVPixelBufferUnlockBaseAddress(b,1);return v;}
 static int64_t pts[100000];static int count;
 int64_t lamp_movie_wait(void);
+/* As a window would: tick, then sleep as long as it asks. */
+static void settle(void){uint64_t begin=now();while(lamp_movie_seeking){CHECK(now()-begin<5000000000ull&&lamp_movie_wait()==1000000);uint64_t n=lamp_movie_presented;int changed=lamp_movie_tick();CHECK(changed==(lamp_movie_presented!=n));usleep(200);}}
 int main(int argc,char**argv){
     CHECK(argc>=5&&lamp_init()&&!lamp_audio_init());int audio=atoi(argv[3]);double play=atof(argv[4]);
     FILE*f=fopen(argv[2],"r");CHECK(f);long long t;while(fscanf(f,"%lld",&t)==1)pts[count++]=t;fclose(f);
@@ -50,6 +52,21 @@ int main(int argc,char**argv){
         if(index_of()!=i){fprintf(stderr,"seek %lld picture %d expected %d\n",(long long)target,index_of(),i);return 1;}
         CHECK(lamp_movie_state==2&&lamp_movie_time==target);Snap s;if(audio&&lamp_state==2&&lamp_clock(&s))CHECK(s.ns<=target&&target-s.ns<200000);seeks++;}
     CHECK(lamp_movie_wait()>=1000000&&lamp_movie_wait()<=100000000);
+    /* The same in slices: time moves at once, the picture when it is ready. */
+    int sliced=0;for(int k=0;k<24;k++){r=r*1103515245u+12345u;int i=(int)((r>>8)%count);int64_t end=i+1<count?pts[i+1]:pts[i]+20000000,target=k&1?pts[i]:pts[i]+(end-pts[i])/2;int old=index_of();
+        lamp_movie_seek_soon(target);CHECK(lamp_movie_seeking&&lamp_movie_time==target&&lamp_movie_state==2&&index_of()==old);settle();
+        CHECK(index_of()==i&&lamp_movie_time==target&&lamp_movie_state==2);Snap s;if(audio&&lamp_state==2&&lamp_clock(&s))CHECK(s.ns<=target&&target-s.ns<200000);sliced++;}
+    /* A dragged timeline: requests outrun the seeks, the last one counts. */
+    for(int k=0;k<4;k++){int i=0;for(int j=0;j<30;j++){r=r*1103515245u+12345u;i=(int)((r>>8)%count);lamp_movie_seek_soon(pts[i]);CHECK(lamp_movie_time==pts[i]);for(unsigned n=(r>>4)%3;n;n--)lamp_movie_tick();}
+        settle();CHECK(index_of()==i&&lamp_movie_time==pts[i]&&lamp_movie_state==2);}
+    /* Commands during a seek. */
+    {int i=count/3,j=count-4;lamp_movie_seek_soon(pts[j]);CHECK(lamp_movie_step()==1&&!lamp_movie_seeking&&index_of()==j+1&&lamp_movie_time==pts[j+1]&&lamp_movie_state==2);
+        lamp_movie_seek_soon(pts[i]);lamp_movie_seek_soon(pts[j]);lamp_movie_seek(pts[i]);CHECK(!lamp_movie_seeking&&index_of()==i&&lamp_movie_time==pts[i]);
+        lamp_movie_seek_soon(pts[j]);lamp_movie_toggle();lamp_movie_toggle();CHECK(lamp_movie_state==2);settle();CHECK(index_of()==j&&lamp_movie_state==2);
+        lamp_movie_seek_soon(pts[i]);lamp_movie_toggle();CHECK(lamp_movie_state==1&&lamp_movie_seeking);settle();CHECK(lamp_movie_state==1&&index_of()>=i&&lamp_state!=2);
+        begin=now();while(lamp_movie_time<pts[i]+200000000&&now()-begin<2000000000ull){lamp_movie_tick();usleep(1000);}CHECK(lamp_movie_time>=pts[i]+200000000&&index_of()>i);
+        lamp_movie_seek_soon(pts[i]);CHECK(lamp_movie_state==1);settle();CHECK(lamp_movie_state==1);lamp_movie_toggle();CHECK(lamp_movie_state==2);
+        lamp_movie_seek_soon(lamp_movie_end+1000000000);settle();CHECK(index_of()==count-1&&lamp_movie_time==lamp_movie_end);}
     /* A longer audio track keeps the last picture. */
     lamp_movie_seek(0);lamp_movie_seek(lamp_movie_end-1000000);CHECK(index_of()==count-1&&lamp_movie_state==2);
     /* Seek while playing continues; then play through the end and replay. */
@@ -57,6 +74,6 @@ int main(int argc,char**argv){
     while(lamp_movie_state==1&&now()-begin<4000000000ull){lamp_movie_tick();usleep(2000);}
     CHECK(lamp_movie_state==3&&lamp_movie_time==lamp_movie_end&&index_of()==count-1&&!lamp_movie_error);
     lamp_movie_toggle();CHECK(lamp_movie_state==1&&index_of()==0);begin=now();while(lamp_movie_time<150000000&&now()-begin<2000000000ull){lamp_movie_tick();usleep(2000);}CHECK(lamp_movie_time>=150000000);
-    printf(",\"exact_seeks\":%d,\"slowest_seek_ms\":%.1f,\"end_ns\":%lld}\n",seeks,slowest/1e6,(long long)lamp_movie_end);
-    lamp_movie_close();lamp_movie_close();CHECK(!lamp_allocated_bytes&&!lamp_movie_picture&&lamp_movie_state==0);
+    printf(",\"sliced_seeks\":%d,\"exact_seeks\":%d,\"slowest_seek_ms\":%.1f,\"end_ns\":%lld}\n",sliced,seeks,slowest/1e6,(long long)lamp_movie_end);
+    lamp_movie_seek_soon(pts[count-1]);lamp_movie_tick();lamp_movie_close();lamp_movie_close();CHECK(!lamp_movie_seeking);CHECK(!lamp_allocated_bytes&&!lamp_movie_picture&&lamp_movie_state==0);
     CHECK(lamp_movie_open("/nonexistent.mp4")==1&&!lamp_allocated_bytes);return 0;}
