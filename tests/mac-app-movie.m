@@ -36,7 +36,20 @@ int main(int argc,char**argv){@autoreleasepool{
     [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent*(NSEvent*e){(void)e;return nil;}];
     lamp_set_volume(0);const char*movie=getenv("LAMP_TEST_MOVIE"),*audio=getenv("LAMP_TEST_AUDIO"),*m4a=getenv("LAMP_TEST_M4A");CHECK(movie&&audio&&m4a);
     dispatch_source_t t=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,dispatch_get_main_queue());dispatch_source_set_timer(t,DISPATCH_TIME_NOW,250*NSEC_PER_MSEC,0);
-    dispatch_source_set_event_handler(t,^{switch(stage++){
+    const char*second=getenv("LAMP_TEST_LIST");
+    if(second)dispatch_source_set_event_handler(t,^{switch(stage++){
+        case 0:break;
+        case 1:{CHECK(window()&&button(@"◀◀")&&button(@"▶▶"));[(id)NSApp.delegate application:NSApp openFiles:@[@(movie),@(audio),@(second)]];CHECK(lamp_movie_state==1&&video()&&!video().hidden&&[window().title hasSuffix:@"(1 of 3)"]);break;}
+        case 2:key(45);CHECK(lamp_movie_state==0&&lamp_state==1&&video().hidden&&[window().title hasSuffix:@"(2 of 3)"]&&text(@"(2 of 3)"));break;
+        case 3:[button(@"▶▶") performClick:nil];CHECK(lamp_movie_state==1&&!video().hidden&&[window().title hasPrefix:@(second).lastPathComponent]&&[window().title hasSuffix:@"(3 of 3)"]);break;
+        case 4:layer_matches();[button(@"◀◀") performClick:nil];CHECK(lamp_movie_state==0&&lamp_state==1&&[window().title hasSuffix:@"(2 of 3)"]);break;
+        case 5:key(35);CHECK(lamp_movie_state==1&&[window().title hasSuffix:@"(1 of 3)"]);key(124);CHECK(lamp_movie_time==lamp_movie_end);break;
+        case 6:case 7:case 8:case 9:case 10:case 11:if([window().title hasSuffix:@"(2 of 3)"]){CHECK(lamp_state==1&&!lamp_movie_state&&video().hidden);stage=12;}break; /* it goes on by itself */
+        case 12:CHECK([window().title hasSuffix:@"(2 of 3)"]);[button(@"Stop") performClick:nil];CHECK(!lamp_state&&button(@"Play"));[button(@"Play") performClick:nil];CHECK(lamp_state==1&&[window().title hasSuffix:@"(2 of 3)"]);
+            open_file(movie);CHECK(lamp_movie_state==1&&[window().title isEqual:@(movie).lastPathComponent]);break;
+        case 13:if(lamp_movie_presented<2){static int waits;CHECK(waits++<8);stage=13;break;}key(12);break; /* the audio device has just restarted */
+        default:CHECK(!"the list did not finish");}});
+    else dispatch_source_set_event_handler(t,^{switch(stage++){
         case 0:break;
         case 1:CHECK(window()&&!video());small=window().contentView.bounds.size;open_file(movie);CHECK(lamp_movie_state==1&&lamp_state==1);CHECK(video()&&!video().hidden);break;
         case 2:{movie_size=window().contentView.bounds.size;NSRect f=video().frame;CHECK(f.origin.y==152&&f.size.width==movie_size.width&&f.size.height==movie_size.height-152);CHECK(movie_size.width>=620&&!text(@"LAMP")&&!text(@"Drop"));

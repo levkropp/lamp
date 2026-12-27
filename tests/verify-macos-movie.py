@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import sys
 import time
@@ -133,9 +134,18 @@ def main():
         p = call('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=d=3', *options, work/name)
         assert p.returncode == 0, p.stderr
 
-    def use_app(movie, audio_only):
+    # Positions are saved under HOME: never the user's own.
+    def home(name):
+        path = work/('lamp-list-home-'+name)
+        shutil.rmtree(path, ignore_errors=True)
+        path.mkdir()
+        return str(path)
+
+    def use_app(movie, audio_only, second=None):
         env = dict(os.environ, LAMP_TEST_MOVIE=str(movie), LAMP_TEST_AUDIO=str(work/'tone.wav'),
-                   LAMP_TEST_M4A=str(work/audio_only))
+                   LAMP_TEST_M4A=str(work/audio_only), HOME=home(f'app-{Path(movie).stem}-{second is not None}'))
+        if second:
+            env['LAMP_TEST_LIST'] = str(second)
         r = call(app, env=env)
         assert r.returncode == 0, r.stderr.decode()[-500:]
         return dict(movie=Path(movie).name, **json.loads(r.stdout))
@@ -178,7 +188,8 @@ def main():
         playing = [pool.submit(play, i) for i in range(len(cases))]
         matroska = built[[c[0] for c in cases].index('mkv-aac')][0]
         hevc = built[[c[0] for c in cases].index('hevc-aac')][0]
-        shell_sessions = [pool.submit(use_app, *x) for x in ((built[0][0], 'audio-only.m4a'), (matroska, 'audio-only.mka'), (hevc, 'audio-only.m4a'))]
+        shell_sessions = [pool.submit(use_app, *x) for x in ((built[0][0], 'audio-only.m4a'), (matroska, 'audio-only.mka'), (hevc, 'audio-only.m4a'),
+                                                                 (built[0][0], 'audio-only.m4a', matroska))]
         windows = [x.result() for x in [pool.submit(show, k) for k in (53, 12)]]
         app_records = [x.result() for x in shell_sessions]
         records = [x.result() for x in playing]
@@ -203,7 +214,20 @@ def main():
     finally:
         process.kill()
         process.wait()
-    smoke = [call(out/'lamp', '--ui-smoke', x).returncode for x in (silent, work/'missing.mp4')]
+    # The list of audio and video entries, and the positions it keeps.
+    lists, long = work/'mac-list', work/'resume.mp4'
+    compile_c(lists, [ROOT/'tests/mac-list.c'], objects=[library], libraries=['-framework', 'CoreVideo'])
+    p = call('ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=256x144:rate=30:d=20', '-f', 'lavfi', '-i', 'sine=d=20',
+             '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-g', '60', '-c:a', 'aac', long)
+    assert p.returncode == 0, p.stderr[-300:]
+    playlists = work/'playlists'
+    playlists.mkdir(exist_ok=True)
+    (playlists/'mixed.m3u').write_text('\n'.join(str(x) for x in (built[0][0], work/'tone.wav', matroska))+'\n')
+    r = call(lists, built[0][0], work/'tone.wav', work/'audio-only.m4a', long, playlists, env=dict(os.environ, HOME=home('driver')))
+    assert r.returncode == 0, r.stderr.decode()[-500:]
+    list_record = json.loads(r.stdout)
+    print(f'list of audio and video: {list_record["parts"]} parts passed', flush=True)
+    smoke = [call(out/'lamp', '--ui-smoke', x, env=dict(os.environ, HOME=home('smoke'))).returncode for x in (silent, work/'missing.mp4')]
     assert smoke == [0, 1], smoke
     # Alone: lateness is measured against the audio position at 2 ms polling.
     timing = play(0, 3.8)
@@ -241,9 +265,9 @@ def main():
              big('3840x2160', 30, 'ultrafast', 'load-hevc-2160p30-ten.mp4', ('-c:v', 'libx265', '-x265-params', 'log-level=none', '-pix_fmt', 'yuv420p10le', '-tag:v', 'hvc1')),
              big('3840x2160', 30, None, 'load-vp9-2160p30.webm', ('-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-row-mt', '1', '-tile-columns', '3', '-b:v', '20M', '-g', '250', '-pix_fmt', 'yuv420p')),
              big('3840x2160', 30, '12', 'load-av1-2160p30-ten.mkv', ('-c:v', 'libsvtav1', '-g', '250', '-pix_fmt', 'yuv420p10le'))]
-    sources = ['src/mac/movie.s', 'src/mac/feed.s', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s', 'src/video_mkv.s', 'src/hevc.s', 'src/vp9.s', 'src/av1.s',
+    sources = ['src/mac/movie.s', 'src/mac/feed.s', 'src/mac/list.s', 'tests/mac-list.c', 'src/mac/movie_window.s', 'src/mac/ui.s', 'src/mac/video.s', 'src/mac/audio.s', 'src/video_sync.s', 'src/video_mkv.s', 'src/hevc.s', 'src/vp9.s', 'src/av1.s',
                'src/audio_clock.s', 'tests/mac-movie-playback.c', 'tests/mac-movie-window.m', 'tests/mac-app-movie.m', 'tests/mac-movie-load.c', 'tests/mac-movie-turn.m', 'tests/verify-macos-movie.py']
-    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, screen_locked=locked, displayed_pictures_compared=compared, captures=captures, load=loads, windows=windows, app=app_records,
+    report = dict(result='passed', platform=platform.platform(), playback=records, timing=timing, screen_locked=locked, displayed_pictures_compared=compared, captures=captures, load=loads, windows=windows, app=app_records, lists=list_record,
                   sources={s: sha(ROOT/s) for s in sources}, cli_sha256=sha(cli),
                   scope='Real Core Audio sessions at volume zero with indexed pictures. Lateness is relative to the engine\'s '
                         'AudioQueue position; physical speaker/display latency is not measured.')

@@ -23,13 +23,28 @@ In the app, open or drop a movie as any other file. The picture appears above th
 usual controls, which act on both streams; the window grows to fit it, and in
 fullscreen the picture covers the whole window. Opening an audio file, or an MP4
 or Matroska file without supported video, returns to the audio view. The command
-opens a window of its own. Keys work in both:
+opens a window of its own.
+
+The app plays lists that mix video and audio: choose, drop or open several files, or
+open a playlist. Each entry follows the last by itself. Neighboring audio entries
+stay gapless, video entries start after a short pause, and files that cannot play are
+skipped. The title shows the place in the list, for example `film.mkv (2 of 5)`.
+
+A list that contains video is remembered where it was left, when another one is
+opened, on Stop and on closing the app; opening the same list again continues there.
+Within five seconds of an entry's end the next one is remembered instead, and a list
+that is finished, or was hardly begun, starts over. The positions go to the same
+[state file](macos.md) as the command line's `--resume`; lists with only audio are
+neither saved nor resumed by the app.
+
+Keys work in both windows, except that the command has no list:
 
 | Control | Action |
 | --- | --- |
 | Space | Pause, resume, or replay after the end |
 | `.` | Pause and show the next picture |
 | Left / Right | Seek five seconds |
+| N, P; ▶▶, ◀◀ | Next entry; previous entry, or this one's beginning after three seconds |
 | Home | Beginning |
 | Up / Down, M | Volume, mute |
 | F, double click | Fullscreen |
@@ -65,6 +80,8 @@ or malformed pictures are refused before the system decoder sees them.
   20 ms past its interval is dropped only when a newer one is due. Without a
   playable audio track, or once the audio ends, the host clock continues from
   the same media time.
+- `src/mac/list.s` holds the app's list and opens each entry as a movie or as part of
+  a gapless block of audio.
 - `src/mac/movie_window.s` provides the video view and the command's window.
   `AVSampleBufferDisplayLayer` handles color, aspect ratio and scaling, inside a
   layer that turns it by the file's rotation. The window wakes once per picture
@@ -133,7 +150,10 @@ picture. Another captures its own window on screen and finds the four colored
 corners of a rotated file in the right places, for each rotation, from MP4 and
 Matroska, in three window shapes. The first comparison needs an unlocked screen
 and is skipped, and reported as skipped, without one. The app's own shell is driven through its buttons, timeline, keys and
-open handler, including switches between video, audio and audio-only MP4. Its
+open handler, including switches between video, audio and audio-only MP4, and a
+list of three entries. The list alone passes eleven parts: mixed lists with a missing
+file, playlists, next and previous across both kinds, automatic advance, and
+positions kept, replaced and forgotten in a scratch home folder. Its
 fullscreen layout is checked without entering fullscreen.
 
 Five five-second files with up to 250 pictures between key frames play without a
@@ -141,11 +161,11 @@ drop:
 
 | File | Player CPU | Wakeups/s | Slowest of seven seeks | Longest stall |
 | --- | --- | --- | --- | --- |
-| H.264 1920×1080, 60 fps, MP4 | 5.0% of one core | 67 | 177 ms | 2.0 ms |
-| H.264 3840×2160, 30 fps, Matroska | 3.6% of one core | 37 | 449 ms | 3.0 ms |
-| HEVC 10-bit 3840×2160, 30 fps, MP4 | 3.9% of one core | 37 | 397 ms | 2.0 ms |
-| VP9 3840×2160, 30 fps, WebM | 4.4% of one core | 36 | 763 ms | 6.0 ms |
-| AV1 10-bit 3840×2160, 30 fps, Matroska | 3.7% of one core | 36 | 590 ms | 2.8 ms |
+| H.264 1920×1080, 60 fps, MP4 | 4.8% of one core | 67 | 177 ms | 3.2 ms |
+| H.264 3840×2160, 30 fps, Matroska | 3.6% of one core | 36 | 448 ms | 3.1 ms |
+| HEVC 10-bit 3840×2160, 30 fps, MP4 | 3.9% of one core | 37 | 395 ms | 2.2 ms |
+| VP9 3840×2160, 30 fps, WebM | 4.5% of one core | 36 | 757 ms | 6.8 ms |
+| AV1 10-bit 3840×2160, 30 fps, Matroska | 3.7% of one core | 36 | 593 ms | 2.6 ms |
 
 That is LAMP's own process, without a window. VideoToolbox also works in a system
 service and the window server composes the picture; their use is not included.
@@ -162,7 +182,9 @@ displays with other refresh rates.
 
 Other video containers, VP8, 10-bit H.264, HEVC in Annex B, 4:2:2, 4:4:4 or 12-bit
 video, frame sizes that change inside a stream, multiview, mirrored pictures, deinterlacing, screenshots, subtitles and track selection are not
-implemented. The app has no video queue, playlist or resume. Opening a movie, about 0.1 to 0.2
+implemented. The app cannot show or edit its list. Going
+back past an unreadable audio file is not possible in one step, as in the command
+line's queue. Opening a movie, about 0.1 to 0.2
 seconds for the first one, still happens on the window's thread. A picture with a left or top crop is exported exactly but is
 displayed without that offset. HDR streams keep their color tags up to the
 system's display layer, but how they look has not been checked. Audio tracks that begin with an empty edit have

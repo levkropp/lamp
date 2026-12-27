@@ -178,6 +178,8 @@ make_classes:
     METHOD open_, on_open
     METHOD pause_, on_pause
     METHOD stop_, on_stop
+    METHOD next_, on_next
+    METHOD previous_, on_previous
     METHOD seek_, on_seek
     METHOD volume_, on_volume
     METHOD tick_, on_tick
@@ -371,16 +373,34 @@ make_controls:
     ADR x0, empty_time
     bl label
     SAVE x0, time_label
-    RECT 24, 34, 100, 36
+    RECT 24, 34, 80, 36
     ADR x0, open_text
     SEL x1, open_
     bl button
-    RECT 134, 34, 110, 36
+    RECT 108, 34, 44, 36
+    ADR x0, previous_glyph
+    SEL x1, previous_
+    bl button
+    mov x19, x0
+    STRING previous_text
+    mov x2, x0
+    mov x0, x19
+    MSG setAccessibilityLabel_
+    RECT 156, 34, 92, 36
     ADR x0, play_text
     SEL x1, pause_
     bl button
     SAVE x0, play_button
-    RECT 254, 34, 90, 36
+    RECT 252, 34, 44, 36
+    ADR x0, next_glyph
+    SEL x1, next_
+    bl button
+    mov x19, x0
+    STRING next_text
+    mov x2, x0
+    mov x0, x19
+    MSG setAccessibilityLabel_
+    RECT 300, 34, 60, 36
     ADR x0, stop_text
     SEL x1, stop_
     bl button
@@ -451,50 +471,59 @@ make_menu:
     LEAVE
     ret
 
+// NSString path -> 1 playing
 play_path:
     ENTER
-    MSG copy // Retain the incoming path before releasing a possibly equal one.
-    mov x19, x0
-    LOAD x0, current_file
-    cbz x0, 1f
-    MSG release
-1:  mov x0, x19
-    SAVE x0, current_file
-    MSG UTF8String
-    bl open_media
-    mov w20, w0
-    LOAD x0, current_file
-    MSG lastPathComponent
-    mov x19, x0
-    mov x2, x19
-    LOAD x0, filename_label
-    MSG setStringValue_
-    mov x2, x19
-    LOAD x0, window
-    MSG setTitle_
-    bl on_tick
-    mov w0, w20
+    mov x2, x0
+    CLS x0, NSArray
+    MSG arrayWithObject_
+    bl play_paths
     LEAVE
     ret
 
-// UTF-8 path -> 1 playing. A file with supported video opens in the movie view;
-// everything else, including audio-only MP4, goes to the audio engine.
-open_media:
+// NSArray of NSString paths, the new list -> 1 playing
+play_paths:
     ENTER
     mov x19, x0
-    bl _lamp_video_probe
-    cbz w0, 1f
-    mov x0, x19
-    bl _lamp_movie_open
-    cbnz w0, 1f
+    mov w23, #0
+    MSG count
+    mov x20, x0
+    cbz x20, 9f
+    lsl x0, x20, #3
+    bl _malloc
+    cbz x0, 9f
+    mov x21, x0
+    mov x22, #0
+1:  mov x0, x19
+    mov x2, x22
+    MSG objectAtIndex_
+    MSG UTF8String
+    str x0, [x21, x22, lsl #3]
+    add x22, x22, #1
+    cmp x22, x20
+    b.lo 1b
+    mov x0, x21
+    mov w1, w20
+    bl _lamp_list_open
+    mov w23, w0
+    mov x0, x21
+    bl _free
+    bl show_current
+    bl on_tick
+9:  mov w0, w23
+    LEAVE
+    ret
+
+// Fit the window to the entry that has just been opened: video or audio.
+show_current:
+    ENTER
+    ADR x9, _lamp_movie_state
+    ldr w9, [x9]
+    cbz w9, 1f
     bl show_movie
-    bl _lamp_movie_toggle
     bl _lamp_movie_changed
-    mov w0, #1
     b 2f
 1:  bl hide_movie
-    mov x0, x19
-    bl _lamp_play
 2:  LEAVE
     ret
 
@@ -623,16 +652,21 @@ on_open:
     mov x2, #0
     MSG setCanChooseDirectories_
     mov x0, x19
-    mov x2, #0
+    mov x2, #1
     MSG setAllowsMultipleSelection_
     mov x0, x19
     MSG runModal
     cmp x0, #1
     b.ne 1f
+    CLS x0, NSString
+    ADR x2, path_key
+    MSG stringWithUTF8String_
+    mov x20, x0
     mov x0, x19
-    MSG URL
-    MSG path
-    bl play_path
+    MSG URLs
+    mov x2, x20
+    MSG valueForKey_
+    bl play_paths
 1:  LEAVE
     ret
 
@@ -641,6 +675,11 @@ on_pause:
     ADR x9, _lamp_movie_state
     ldr w9, [x9]
     cbz w9, 3f
+    cmp w9, #3 // the last entry has finished
+    ADR x9, _lamp_list_count
+    ldr w9, [x9]
+    ccmp w9, #1, #4, eq
+    b.hi 4f
     bl _lamp_movie_toggle
     bl _lamp_movie_changed
     b 2f
@@ -650,19 +689,36 @@ on_pause:
     b.eq 1f
     cmp w9, #2
     b.eq 1f
-    LOAD x0, current_file
-    cbz x0, 2f
-    MSG UTF8String
-    bl open_media
+4:  bl _lamp_list_restart
+    bl show_current
     b 2f
 1:  bl _lamp_pause
 2:  bl on_tick
     LEAVE
     ret
+on_next:
+    mov w0, #1
+    b 1f
+on_previous:
+    mov w0, #-1
+1:  ENTER
+    bl _lamp_list_move
+    cbz w0, 3f
+    cmp w0, #2
+    b.ne 2f
+    bl show_current
+    b 3f
+2:  ADR x9, _lamp_movie_state
+    ldr w9, [x9]
+    cbz w9, 3f
+    bl _lamp_movie_changed
+3:  bl on_tick
+    LEAVE
+    ret
 on_stop:
     ENTER
+    bl _lamp_list_stop
     bl hide_movie
-    bl _lamp_stop
     bl on_tick
     LEAVE
     ret
@@ -709,11 +765,9 @@ on_files:
     ENTER
     mov w20, #0
     mov x0, x3
-    MSG firstObject
-    cbz x0, 1f
-    bl play_path
+    bl play_paths
     mov w20, w0
-1:  LOAD x0, app
+    LOAD x0, app
     cmp w20, #0
     cset w2, eq
     lsl w2, w2, #1 // NSApplicationDelegateReplyFailure / Success
@@ -722,14 +776,12 @@ on_files:
     ret
 on_terminate:
     ENTER
-    bl _lamp_movie_close
-    bl _lamp_stop
+    bl _lamp_list_close // keeps a video's position
     LEAVE
     ret
 on_quit:
     ENTER
-    bl _lamp_movie_close
-    bl _lamp_stop
+    bl _lamp_list_close // keeps a video's position
     LOAD x0, app
     mov x2, #0
     MSG terminate_
@@ -750,9 +802,8 @@ on_drop:
     mov x2, x0
     mov x0, x19
     MSG propertyListForType_
-    MSG firstObject
     cbz x0, 1f
-    bl play_path
+    bl play_paths
 1:  LEAVE
     ret
 
@@ -784,12 +835,20 @@ on_key:
     b.eq 14f
     cmp w0, #47 // period
     b.eq 17f
+    cmp w0, #45 // N
+    b.eq 20f
+    cmp w0, #35 // P
+    b.eq 21f
     b 10f
 1:  bl on_pause
     b 10f
 2:  bl on_open
     b 10f
 3:  bl on_quit
+    b 10f
+20: bl on_next
+    b 10f
+21: bl on_previous
     b 10f
 4:  mov x20, #-5
     b 11f
@@ -862,6 +921,42 @@ on_key:
     LEAVE
     ret
 
+// path x0 -> the label and the window's title, with its place in a longer list
+name_entry:
+    ENTER 1136
+    mov x2, x0
+    CLS x0, NSString
+    MSG stringWithUTF8String_
+    MSG lastPathComponent
+    mov x19, x0
+    ADR x9, _lamp_list_count
+    ldr w20, [x9]
+    cmp w20, #2
+    b.lo 1f
+    MSG UTF8String
+    mov x21, x0
+    bl _lamp_list_current
+    add w9, w0, #1
+    stp x21, x9, [sp]
+    str x20, [sp, #16]
+    add x0, sp, #32
+    mov x1, #1100
+    ADR x2, entry_format
+    bl _snprintf
+    CLS x0, NSString
+    add x2, sp, #32
+    MSG stringWithUTF8String_
+    cbz x0, 1f // a name cut inside a character
+    mov x19, x0
+1:  mov x2, x19
+    LOAD x0, filename_label
+    MSG setStringValue_
+    mov x2, x19
+    LOAD x0, window
+    MSG setTitle_
+    LEAVE
+    ret
+
 on_tick:
     ENTER 128
     ADR x9, _lamp_movie_state // its own timer advances a movie
@@ -869,25 +964,19 @@ on_tick:
     cbnz w19, 9f
     bl _lamp_tick
     mov w19, w0
-    // Decoding may already be in a later file. Name the retained path of the
-    // entry actually heard, just as the timeline uses its cached duration.
-    ADR x9, _lamp_paths
-    ldr x9, [x9]
-    cbz x9, 9f
-    ADR x10, _lamp_index
-    ldr w10, [x10]
-    tbnz w10, #31, 9f
-    ldr x2, [x9, x10, lsl #3]
-    CLS x0, NSString
-    MSG stringWithUTF8String_
-    MSG lastPathComponent
-    mov x20, x0
-    mov x2, x20
-    LOAD x0, filename_label
-    MSG setStringValue_
-    mov x2, x20
-    LOAD x0, window
-    MSG setTitle_
+9:  bl _lamp_list_tick
+    cbz w0, 8f
+    bl show_current
+    ADR x9, _lamp_movie_state
+    ldr w19, [x9]
+    cbnz w19, 8f
+    ADR x9, _lamp_state
+    ldr w19, [x9]
+    // Decoding may already be in a later file. Name the entry actually heard,
+    // just as the timeline uses its cached duration.
+8:  bl _lamp_list_path
+    cbz x0, 9f
+    bl name_entry
 9:
     ADR x9, smoke_ticks
     ldr w10, [x9]
@@ -974,7 +1063,7 @@ type_drag: .asciz "Q@:@"
 type_open_file: .asciz "B@:@@"
 type_open_files: .asciz "v@:@@"
 title: .asciz "LAMP"
-prompt: .asciz "Drop an audio or video file here, or choose Open."
+prompt: .asciz "Drop audio or video files here, or choose Open."
 ready_text: .asciz "Ready"
 playing_text: .asciz "Playing"
 paused_text: .asciz "Paused"
@@ -984,6 +1073,12 @@ open_text: .asciz "Open…"
 play_text: .asciz "Play"
 pause_text: .asciz "Pause"
 stop_text: .asciz "Stop"
+previous_glyph: .asciz "◀◀"
+next_glyph: .asciz "▶▶"
+previous_text: .asciz "Previous"
+next_text: .asciz "Next"
+path_key: .asciz "path"
+entry_format: .asciz "%s (%u of %u)"
 volume_text: .asciz "Volume"
 timeline_accessibility: .asciz "Playback position"
 empty_time: .asciz "0:00 / 0:00"
@@ -1023,12 +1118,17 @@ time_label: .quad 0
 play_button: .quad 0
 seek_slider: .quad 0
 volume_slider: .quad 0
-current_file: .quad 0
 timer: .quad 0
 smoke_ticks: .long 0
 
 .section __TEXT,__objc_methname,cstring_literals
 name_URL: .asciz "URL"
+name_previous_: .asciz "previous:"
+name_next_: .asciz "next:"
+name_valueForKey_: .asciz "valueForKey:"
+name_objectAtIndex_: .asciz "objectAtIndex:"
+name_count: .asciz "count"
+name_URLs: .asciz "URLs"
 name_UTF8String: .asciz "UTF8String"
 name_acceptsFirstResponder: .asciz "acceptsFirstResponder"
 name_activateIgnoringOtherApps_: .asciz "activateIgnoringOtherApps:"
@@ -1119,6 +1219,12 @@ name_windowDidExitFullScreen_: .asciz "windowDidExitFullScreen:"
 .section __DATA,__objc_selrefs,literal_pointers,no_dead_strip
 .p2align 3
 sel_URL: .quad name_URL
+sel_previous_: .quad name_previous_
+sel_next_: .quad name_next_
+sel_valueForKey_: .quad name_valueForKey_
+sel_objectAtIndex_: .quad name_objectAtIndex_
+sel_count: .quad name_count
+sel_URLs: .quad name_URLs
 sel_UTF8String: .quad name_UTF8String
 sel_acceptsFirstResponder: .quad name_acceptsFirstResponder
 sel_activateIgnoringOtherApps_: .quad name_activateIgnoringOtherApps_

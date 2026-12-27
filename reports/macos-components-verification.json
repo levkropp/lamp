@@ -8,281 +8,281 @@
       "suite": "video-sync",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 11.7
+      "seconds": 4.2
     },
     {
       "suite": "audio-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 1.7
+      "seconds": 1.0
     },
     {
       "suite": "mp4-video",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 16.0
+      "seconds": 4.3
     },
     {
       "suite": "mp4-source",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 2.0
+      "seconds": 1.1
     },
     {
       "suite": "hevc",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 6.7
+      "seconds": 2.1
     },
     {
       "suite": "vp9",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 5.2
+      "seconds": 1.7
     },
     {
       "suite": "av1",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 10.9
+      "seconds": 3.4
     },
     {
       "suite": "mkv-video",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 10.2
+      "seconds": 2.7
     },
     {
       "suite": "h264-file",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 3.0
+      "seconds": 1.1
     },
     {
       "suite": "h264-reference",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 3.0
+      "seconds": 1.0
     },
     {
       "suite": "h264-profile",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 3.2
+      "seconds": 1.1
     },
     {
       "suite": "h264-b",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 3.9
+      "seconds": 1.3
     },
     {
       "suite": "h264-packet",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 3.7
+      "seconds": 1.3
     },
     {
       "suite": "speex-packet",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 20.0
+      "seconds": 5.8
     },
     {
       "suite": "speex-filters",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 21.5
+      "seconds": 7.0
     },
     {
       "suite": "speex-excitation",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 19.8
+      "seconds": 7.1
     },
     {
       "suite": "speex-nb",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 21.2
+      "seconds": 7.7
     },
     {
       "suite": "speex-wideband",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 27.0
+      "seconds": 14.4
     },
     {
       "suite": "speex-stereo",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 7.7
+      "seconds": 5.6
     },
     {
       "suite": "speex-files",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 13.9
+      "seconds": 8.6
     },
     {
       "suite": "speex-player",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 5.7
+      "seconds": 4.0
     },
     {
       "suite": "speex-flv",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 8.6
+      "seconds": 5.7
     },
     {
       "suite": "speex-matroska",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 12.9
+      "seconds": 8.4
     },
     {
       "suite": "track-cuts",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 1.0
+      "seconds": 0.8
     },
     {
       "suite": "track-time",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 1.0
+      "seconds": 0.9
     },
     {
       "suite": "vorbis-packet-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 8.5
+      "seconds": 5.9
     },
     {
       "suite": "matroska-preroll",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 18.3
+      "seconds": 10.6
     },
     {
       "suite": "matroska-timing",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 14.9
+      "seconds": 10.1
     },
     {
       "suite": "matroska-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 38.1
+      "seconds": 27.8
     },
     {
       "suite": "flv-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 36.5
+      "seconds": 26.3
     },
     {
       "suite": "flv-gathered",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 10.4
+      "seconds": 8.0
     },
     {
       "suite": "asf-clock",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 60.5
+      "seconds": 46.0
     },
     {
       "suite": "asf-gathered",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 40.3
+      "seconds": 32.2
     },
     {
       "suite": "asf-mpeg-metadata",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 0.4
+      "seconds": 0.3
     },
     {
       "suite": "wavpack-correction",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 4.9
+      "seconds": 3.4
     },
     {
       "suite": "asf",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 7.1
+      "seconds": 6.0
     },
     {
       "suite": "asf-extended",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 20.3
+      "seconds": 16.7
     },
     {
       "suite": "asf-spread",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 18.1
+      "seconds": 14.4
     },
     {
       "suite": "flv",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 8.7
+      "seconds": 5.6
     },
     {
       "suite": "matroska",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 5.9
+      "seconds": 4.2
     },
     {
       "suite": "ogg-chain",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 12.4
+      "seconds": 9.6
     },
     {
       "suite": "tracks",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 4.5
+      "seconds": 3.8
     },
     {
       "suite": "wavpack",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 62.2
+      "seconds": 47.1
     },
     {
       "suite": "resample",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 12.2
+      "seconds": 11.4
     },
     {
       "suite": "track-buffer-cancel",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 1.3
+      "seconds": 1.2
     },
     {
       "suite": "mpeg-restart",
       "result": "passed",
       "exit_code": 0,
-      "seconds": 3.1
+      "seconds": 3.0
     }
   ],
   "skipped": [],
-  "library_sha256": "d47ad86952f8ee03809870aedc99fd909a823b83487cb0a7f0053fcf6d1162ff",
-  "cli_sha256": "7778277cd24377607b561e5d2ed1d75084ad9fbfcbb7475f4ea0e1334b5a50b2",
+  "library_sha256": "ef2a88752900550eb1629f50731bcc701d7fce1f7b76f658c3421995b0b3bee6",
+  "cli_sha256": "013450aa990b0182a05a8d9dc653fb132813323e2817b4d58cffc24776750ac0",
   "scope": "Native ARM64 execution of shared components and offline decoding. Each suite keeps its own detailed report."
 }
