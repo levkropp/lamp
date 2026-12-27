@@ -109,15 +109,13 @@ Matroska, HEVC at 8 and 10 bits, 44.1/48 kHz, VFR, fragments, open GOPs, audio s
 the video, no audio, and Annex B. No picture was dropped
 and all 480 paused seeks showed the picture whose interval contains the target.
 Pause, stepping, end of file and replay are checked for each. In a run by
-itself, pictures appeared at most 3.0 ms after the audio position reached their
-time (1.4 ms on average), including the test's own 2 ms polling interval. The
+itself, pictures appeared at most 2.4 ms after the audio position reached their
+time (1.2 ms on average), including the test's own 2 ms polling interval. The
 window test compares the pixels its display layer reports with the scheduled
 picture. Another captures its own window on screen and finds the four colored
 corners of a rotated file in the right places, for each rotation, from MP4 and
-Matroska, in three window shapes. The first comparison needs an unlocked screen.
-It was locked during the reported run, which therefore compared no layer pixels;
-a run earlier that day, before the last change to the HEVC profile check, compared
-20 pictures. The app's own shell is driven through its buttons, timeline, keys and
+Matroska, in three window shapes. The first comparison needs an unlocked screen
+and is skipped, and reported as skipped, without one. The app's own shell is driven through its buttons, timeline, keys and
 open handler, including switches between video, audio and audio-only MP4. Its
 fullscreen layout is checked without entering fullscreen.
 
@@ -126,9 +124,9 @@ drop:
 
 | File | Player CPU | Wakeups/s | Slowest of seven seeks |
 | --- | --- | --- | --- |
-| H.264 1920×1080, 60 fps, MP4 | 5.0% of one core | 66 | 217 ms |
-| H.264 3840×2160, 30 fps, Matroska | 3.8% of one core | 37 | 537 ms |
-| HEVC 10-bit 3840×2160, 30 fps, MP4 | 3.9% of one core | 38 | 487 ms |
+| H.264 1920×1080, 60 fps, MP4 | 4.7% of one core | 68 | 178 ms |
+| H.264 3840×2160, 30 fps, Matroska | 3.7% of one core | 38 | 460 ms |
+| HEVC 10-bit 3840×2160, 30 fps, MP4 | 3.3% of one core | 39 | 411 ms |
 
 That is LAMP's own process, without a window. VideoToolbox also works in a system
 service and the window server composes the picture; their use is not included.
